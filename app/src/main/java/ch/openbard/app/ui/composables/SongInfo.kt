@@ -20,7 +20,7 @@ fun SongInfo(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = title,
@@ -38,7 +38,7 @@ fun SongInfo(
 @Preview
 @PreviewLightDark
 @PreviewDynamicColors
-fun SongInfoPreview() {
+private fun Preview() {
     OpenBardTheme {
         SongInfo(
             title = "Test Song",

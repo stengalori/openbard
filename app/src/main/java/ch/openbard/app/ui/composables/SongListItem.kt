@@ -15,9 +15,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewDynamicColors
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import ch.openbard.app.helper.TimeFormatter.formatDuration
+import ch.openbard.app.extensions.toHhMmSs
 import ch.openbard.app.redux.Song
 import ch.openbard.app.ui.theme.OpenBardTheme
+import kotlin.time.DurationUnit
+import kotlin.time.toDuration
 
 @Composable
 fun SongListItem(
@@ -25,10 +27,9 @@ fun SongListItem(
     onClick: () -> Unit = {},
 ) {
     ListItem(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
         leadingContent = {
             AlbumArt(
                 modifier =
@@ -38,12 +39,13 @@ fun SongListItem(
                 uri = song.artworkUrl,
             )
         },
-        headlineContent = {
-            Text(
-                text = song.title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        trailingContent = {
+            song.duration?.let { duration ->
+                Text(
+                    text = duration.toDuration(DurationUnit.MILLISECONDS).toHhMmSs(),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
         },
         supportingContent = {
             Text(
@@ -52,13 +54,12 @@ fun SongListItem(
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        trailingContent = {
-            song.duration?.let { duration ->
-                Text(
-                    text = formatDuration(duration),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            }
+        content = {
+            Text(
+                text = song.title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         },
     )
 }
@@ -67,7 +68,7 @@ fun SongListItem(
 @Preview
 @PreviewLightDark
 @PreviewDynamicColors
-fun SongListItemPreview() {
+private fun Preview() {
     OpenBardTheme {
         SongListItem(
             Song(

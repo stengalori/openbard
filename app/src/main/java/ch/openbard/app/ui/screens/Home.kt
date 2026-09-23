@@ -32,7 +32,7 @@ fun Home(
 @Composable
 @Preview(showBackground = true, showSystemUi = true)
 @PreviewScreenSizes
-fun HomePreview() {
+private fun Preview() {
     Home(
         mapOf(
             1L to

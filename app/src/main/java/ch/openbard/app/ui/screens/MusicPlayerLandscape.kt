@@ -89,7 +89,7 @@ fun MusicPlayerLandscape(
 @Composable
 @Preview(showSystemUi = true, showBackground = true)
 @PreviewScreenSizes
-fun MusicPlayerLandscapePreview() {
+private fun Preview() {
     MusicPlayerLandscape(
         song =
             Song(

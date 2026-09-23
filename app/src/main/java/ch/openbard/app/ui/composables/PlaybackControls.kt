@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,10 +40,10 @@ fun PlaybackControls(
                 Modifier
                     .padding(end = 8.dp)
                     .size(
-                    IconButtonDefaults.largeContainerSize(
-                        IconButtonDefaults.IconButtonWidthOption.Uniform,
+                        IconButtonDefaults.largeContainerSize(
+                            IconButtonDefaults.IconButtonWidthOption.Uniform,
+                        ),
                     ),
-                ),
             shapes =
                 IconButtonShapes(
                     shape = IconButtonDefaults.largeRoundShape,
@@ -93,10 +92,10 @@ fun PlaybackControls(
                 Modifier
                     .padding(start = 8.dp)
                     .size(
-                    IconButtonDefaults.largeContainerSize(
-                        IconButtonDefaults.IconButtonWidthOption.Uniform,
+                        IconButtonDefaults.largeContainerSize(
+                            IconButtonDefaults.IconButtonWidthOption.Uniform,
+                        ),
                     ),
-                ),
             shapes =
                 IconButtonShapes(
                     shape = IconButtonDefaults.largeRoundShape,
@@ -117,7 +116,7 @@ fun PlaybackControls(
 @Preview
 @PreviewLightDark
 @PreviewDynamicColors
-fun PlaybackControlsPreview() {
+private fun Preview() {
     OpenBardTheme {
         PlaybackControls(isPlaying = false)
     }

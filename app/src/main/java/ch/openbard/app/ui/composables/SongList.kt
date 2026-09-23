@@ -40,7 +40,7 @@ fun SongList(
 @Preview
 @PreviewLightDark
 @PreviewDynamicColors
-fun SongListPreview() {
+private fun Preview() {
     OpenBardTheme {
         SongList(
             songs =

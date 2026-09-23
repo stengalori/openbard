@@ -87,7 +87,7 @@ fun MusicPlayerPortrait(
 @Composable
 @Preview(showSystemUi = true, showBackground = true)
 @PreviewScreenSizes
-fun MusicPlayerPortraitPreview() {
+private fun Preview() {
     MusicPlayerPortrait(
         song =
             Song(

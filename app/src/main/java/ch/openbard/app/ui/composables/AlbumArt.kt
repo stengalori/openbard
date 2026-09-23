@@ -39,7 +39,7 @@ fun AlbumArt(
 @Preview
 @PreviewLightDark
 @PreviewDynamicColors
-fun AlbumArtPreview() {
+private fun Preview() {
     OpenBardTheme {
         AlbumArt(
             modifier = Modifier.aspectRatio(1f),

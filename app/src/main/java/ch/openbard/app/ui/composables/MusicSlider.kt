@@ -7,18 +7,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewDynamicColors
-import ch.openbard.app.helper.TimeFormatter.formatDuration
+import ch.openbard.app.extensions.toHhMmSs
 import ch.openbard.app.ui.theme.OpenBardTheme
 import kotlin.math.roundToLong
+import kotlin.time.DurationUnit
+import kotlin.time.toDuration
 
 @Composable
 fun MusicSlider(
@@ -27,11 +30,11 @@ fun MusicSlider(
     duration: Long,
     onSeek: (whereTo: Long) -> Unit = {},
 ) {
-    var localProgress by remember { mutableFloatStateOf(progress.toFloat()) }
+    var localProgress by remember { mutableLongStateOf(progress) }
     var isSeeking by remember { mutableStateOf(false) }
 
     if (!isSeeking) {
-        localProgress = progress.toFloat()
+        localProgress = progress
     }
 
     Column(
@@ -39,14 +42,18 @@ fun MusicSlider(
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Slider(
-            value = localProgress,
-            valueRange = 0f..duration.toFloat(),
+            state =
+                rememberSliderState(
+                    value = localProgress.toFloat(),
+                    steps = 0,
+                    trackRange = 0f..duration.toFloat(),
+                ),
             onValueChange = {
-                localProgress = it
+                localProgress = it.roundToLong()
                 isSeeking = true
             },
             onValueChangeFinished = {
-                onSeek(localProgress.roundToLong())
+                onSeek(localProgress)
                 isSeeking = false
             },
         )
@@ -55,11 +62,11 @@ fun MusicSlider(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = formatDuration(localProgress.roundToLong()),
+                text = localProgress.toDuration(DurationUnit.MILLISECONDS).toHhMmSs(),
                 style = MaterialTheme.typography.labelLarge,
             )
             Text(
-                text = formatDuration(duration),
+                text = duration.toDuration(DurationUnit.MILLISECONDS).toHhMmSs(),
                 style = MaterialTheme.typography.labelLarge,
             )
         }
@@ -69,7 +76,7 @@ fun MusicSlider(
 @Preview
 @PreviewDynamicColors
 @Composable
-fun MusicSliderPreview() {
+private fun Preview() {
     OpenBardTheme {
         Column {
             MusicSlider(progress = 0L, duration = 1000000L)

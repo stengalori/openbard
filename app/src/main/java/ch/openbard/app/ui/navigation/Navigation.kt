@@ -61,7 +61,6 @@ fun AppNavigation(
                     .recalculateWindowInsets()
                     .safeDrawingPadding(),
             state = state,
-            backStack = state.navigation.backStack,
             dispatch = dispatch,
             onNavigate = { entry ->
                 dispatch(NavigationReducer.NavigationAction.PushToBackStack(entry))
@@ -78,7 +77,6 @@ fun AppNavigation(
 private fun Screens(
     modifier: Modifier = Modifier,
     state: AppState,
-    backStack: List<BackStackEntry>,
     dispatch: (Action) -> Unit = {},
     onNavigate: (BackStackEntry) -> Unit = {},
     onPopBackStack: () -> Unit = {},
@@ -87,8 +85,8 @@ private fun Screens(
 
     NavDisplay(
         modifier = modifier,
-        backStack = backStack,
-        sceneStrategy = listDetailStrategy,
+        backStack = state.navigation.backStack,
+        sceneStrategies = listOf(listDetailStrategy),
         onBack = onPopBackStack,
         entryProvider =
             entryProvider {

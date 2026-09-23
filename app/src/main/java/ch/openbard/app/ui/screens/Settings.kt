@@ -24,6 +24,6 @@ fun Settings() {
 @Composable
 @Preview(showBackground = true, showSystemUi = true)
 @PreviewScreenSizes
-fun SettingsPreview() {
+private fun Preview() {
     Settings()
 }

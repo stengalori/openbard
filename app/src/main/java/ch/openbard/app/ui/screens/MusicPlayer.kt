@@ -95,7 +95,7 @@ private fun isScreenWide(): Boolean {
 @Composable
 @Preview(showSystemUi = true)
 @PreviewScreenSizes
-fun MusicPlayerPreview() {
+private fun Preview() {
     MusicPlayer(
         AppState(
             songs =

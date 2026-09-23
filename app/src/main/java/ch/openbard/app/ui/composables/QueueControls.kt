@@ -91,7 +91,7 @@ fun QueueControls(
 @Preview
 @PreviewLightDark
 @PreviewDynamicColors
-fun QueueControlsPreview() {
+private fun Preview() {
     OpenBardTheme {
         Column {
             QueueControls(isShuffleOn = false, isRepeatOn = false, isFavourite = false)
