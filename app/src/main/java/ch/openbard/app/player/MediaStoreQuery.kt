@@ -58,6 +58,17 @@ class MediaStoreQuery(
             )
         }
 
+    private val allIdsQueryArgs =
+        Bundle().apply {
+            putString(
+                ContentResolver.QUERY_ARG_SQL_SELECTION,
+                """
+                ${MediaStore.Audio.Media.IS_MUSIC} != 0 AND
+                ${MediaStore.Audio.Media.DURATION} >= 30000
+                """.trimIndent(),
+            )
+        }
+
     @Suppress("LongMethod", "TooGenericExceptionCaught")
     suspend fun query(context: Context): Map<Long, Song> =
         withContext(Dispatchers.IO) {
@@ -115,6 +126,32 @@ class MediaStoreQuery(
                 Log.e("MediaQuery", "Error querying music", e)
             }
             songs
+        }
+
+    @Suppress("TooGenericExceptionCaught")
+    suspend fun queryIds(context: Context): Set<Long>? =
+        withContext(Dispatchers.IO) {
+            val ids = mutableSetOf<Long>()
+            val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+
+            try {
+                context.contentResolver
+                    .query(
+                        collection,
+                        arrayOf(MediaStore.Audio.Media._ID),
+                        allIdsQueryArgs,
+                        null,
+                    )?.use { cursor ->
+                        val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+                        while (cursor.moveToNext()) {
+                            ids.add(cursor.getLong(idCol))
+                        }
+                    }
+                ids
+            } catch (e: Exception) {
+                Log.e("MediaQuery", "Error querying music ids", e)
+                null
+            }
         }
 
     fun registerObserver(

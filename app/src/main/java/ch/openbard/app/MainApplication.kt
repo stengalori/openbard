@@ -4,23 +4,26 @@ import android.app.Application
 import android.util.Log
 import ch.openbard.app.redux.AppState
 import ch.openbard.app.redux.middlewares.LoggerMiddleware
+import ch.openbard.app.redux.observers.StatePersistenceObserver
 import ch.openbard.app.redux.reducers.FavouritesReducer
 import ch.openbard.app.redux.reducers.NavigationReducer
 import ch.openbard.app.redux.reducers.PermissionsReducer
-import ch.openbard.app.redux.reducers.PlayerReducer
 import ch.openbard.app.redux.reducers.SongsReducer
 import ch.openbard.app.redux.sagas.PlayerSaga
 import ch.openbard.app.redux.sagas.SongsFinderSaga
 import ch.smoca.redux.Store
+import ch.smoca.redux.stateobservers.StateObserverMiddleware
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import java.io.File
 
 class MainApplication : Application() {
     lateinit var store: Store<AppState>
+    lateinit var playerSaga: PlayerSaga
 
     override fun onCreate() {
         super.onCreate()
+        playerSaga = PlayerSaga(this)
         store =
             Store(
                 initialState = loadState(),
@@ -28,18 +31,22 @@ class MainApplication : Application() {
                     listOf(
                         NavigationReducer(),
                         SongsReducer(),
-                        PlayerReducer(),
                         PermissionsReducer(),
                         FavouritesReducer(),
                     ),
                 sagas =
                     listOf(
                         SongsFinderSaga(this),
-                        PlayerSaga(this),
+                        playerSaga,
                     ),
                 middlewares =
                     listOf(
                         LoggerMiddleware(),
+                        StateObserverMiddleware(
+                            listOf(
+                                StatePersistenceObserver(File(filesDir, AppState.FILE_NAME)),
+                            ),
+                        ),
                     ),
             )
     }

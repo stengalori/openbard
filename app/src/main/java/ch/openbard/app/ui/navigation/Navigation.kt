@@ -1,47 +1,83 @@
 package ch.openbard.app.ui.navigation
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.recalculateWindowInsets
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldDefaults
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
+import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
-import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.ui.NavDisplay
-import ch.openbard.app.R
 import ch.openbard.app.redux.AppState
 import ch.openbard.app.redux.reducers.NavigationReducer
-import ch.openbard.app.redux.reducers.PlayerReducer
+import ch.openbard.app.redux.sagas.PlayerSaga
+import ch.openbard.app.ui.adaptive.currentWindowSizeClass
+import ch.openbard.app.ui.adaptive.isExpandedWidth
+import ch.openbard.app.ui.composables.MiniPlayer
+import ch.openbard.app.ui.rememberCurrentMediaItemId
 import ch.openbard.app.ui.screens.Home
 import ch.openbard.app.ui.screens.MusicPlayer
 import ch.openbard.app.ui.screens.Settings
 import ch.smoca.redux.Action
 
+private const val SLIDE_DIVISOR = 4
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun AppNavigation(
     state: AppState,
     dispatch: (Action) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val songId = rememberCurrentMediaItemId()
+    val song = songId?.let { state.songs[it] }
+    val isPlayerOpen = state.navigation.currentBackStackEntry == BackStackEntry.Player
+    val isTwoPane = currentWindowSizeClass().isExpandedWidth
+    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val sizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+
+    val sceneStrategy =
+        ListDetailSceneStrategy<BackStackEntry>(
+            shouldHandleSinglePaneLayout = false,
+            backNavigationBehavior = BackNavigationBehavior.PopUntilScaffoldValueChange,
+            directive = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2()),
+            adaptStrategies = ListDetailPaneScaffoldDefaults.adaptStrategies(),
+            paneExpansionDragHandle = null,
+            paneExpansionState = null,
+        )
+
     NavigationSuiteScaffold(
         modifier = modifier,
-        navigationSuiteItems = {
+        navigationItems = {
             NavigationSuiteItems.entries.forEach { suiteItem ->
-                item(
-                    icon = {
-                        Icon(
-                            painter = painterResource(suiteItem.icon),
-                            contentDescription = stringResource(suiteItem.labelRes),
-                        )
-                    },
-                    label = { Text(stringResource(suiteItem.labelRes)) },
+                NavigationSuiteItem(
                     selected = suiteItem.backStackEntry == state.navigation.currentBackStackEntry,
                     onClick = {
                         dispatch(
@@ -50,25 +86,61 @@ fun AppNavigation(
                             ),
                         )
                     },
+                    icon = {
+                        Icon(
+                            painter = painterResource(suiteItem.icon),
+                            contentDescription = null,
+                        )
+                    },
+                    label = { Text(stringResource(suiteItem.labelRes)) },
                 )
             }
         },
     ) {
-        Screens(
+        Column(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .recalculateWindowInsets()
-                    .safeDrawingPadding(),
-            state = state,
-            dispatch = dispatch,
-            onNavigate = { entry ->
-                dispatch(NavigationReducer.NavigationAction.PushToBackStack(entry))
-            },
-            onPopBackStack = {
-                dispatch(NavigationReducer.NavigationAction.PopBackStack)
-            },
-        )
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
+        ) {
+            Screens(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                state = state,
+                dispatch = dispatch,
+                sceneStrategy = sceneStrategy,
+                onPopBackStack = {
+                    dispatch(NavigationReducer.NavigationAction.PopBackStack)
+                },
+            )
+
+            AnimatedVisibility(
+                visible = song != null && !isPlayerOpen && !isTwoPane,
+                enter = fadeIn(effectsSpec) + expandVertically(animationSpec = sizeSpec),
+                exit = fadeOut(effectsSpec) + shrinkVertically(animationSpec = sizeSpec),
+            ) {
+                if (song != null) {
+                    MiniPlayer(
+                        song = song,
+                        onPlayPause = {
+                            dispatch(PlayerSaga.PlayerAction.TogglePlayPause)
+                        },
+                        onClick = {
+                            dispatch(
+                                NavigationReducer.NavigationAction.PushToBackStack(
+                                    backStackEntry = BackStackEntry.Player,
+                                ),
+                            )
+                        },
+                        onDismiss = {
+                            dispatch(PlayerSaga.PlayerAction.Stop)
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -78,47 +150,70 @@ private fun Screens(
     modifier: Modifier = Modifier,
     state: AppState,
     dispatch: (Action) -> Unit = {},
-    onNavigate: (BackStackEntry) -> Unit = {},
+    sceneStrategy: SceneStrategy<BackStackEntry>,
     onPopBackStack: () -> Unit = {},
 ) {
-    val listDetailStrategy = rememberListDetailSceneStrategy<BackStackEntry>()
+    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val offsetSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
 
     NavDisplay(
         modifier = modifier,
         backStack = state.navigation.backStack,
-        sceneStrategies = listOf(listDetailStrategy),
         onBack = onPopBackStack,
+        sceneStrategies = listOf(sceneStrategy),
+        transitionSpec = {
+            (
+                fadeIn(effectsSpec) +
+                    slideInHorizontally(animationSpec = offsetSpec) { it / SLIDE_DIVISOR }
+            ).togetherWith(fadeOut(effectsSpec))
+        },
+        popTransitionSpec = {
+            fadeIn(effectsSpec).togetherWith(
+                fadeOut(effectsSpec) +
+                    slideOutHorizontally(animationSpec = offsetSpec) { it / SLIDE_DIVISOR },
+            )
+        },
         entryProvider =
             entryProvider {
                 entry<BackStackEntry.Home>(
                     metadata =
                         ListDetailSceneStrategy.listPane(
-                            detailPlaceholder = {
-                                Text(stringResource(R.string.play_a_song))
-                            },
+                            detailPlaceholder = { PlayerPane(state, dispatch) },
                         ),
                 ) {
                     Home(
                         songs = state.songs,
                         navigate = { songId ->
-                            dispatch(PlayerReducer.PlayerStateAction.UpdateCurrentSong(songId))
-                            dispatch(
-                                PlayerReducer.PlayerStateAction.UpdateCurrentPlaylist(
-                                    state.songs.keys.toList(),
-                                ),
-                            )
-                            onNavigate(BackStackEntry.Player)
+                            dispatch(PlayerSaga.PlayerAction.PlaySong(songId))
                         },
                     )
                 }
                 entry<BackStackEntry.Player>(
                     metadata = ListDetailSceneStrategy.detailPane(),
                 ) {
-                    MusicPlayer(state, dispatch)
+                    PlayerPane(state, dispatch, autoFocusPlayPause = true)
                 }
                 entry<BackStackEntry.Settings> {
                     Settings()
                 }
             },
     )
+}
+
+@Composable
+private fun PlayerPane(
+    state: AppState,
+    dispatch: (Action) -> Unit,
+    autoFocusPlayPause: Boolean = false,
+) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        MusicPlayer(
+            state = state,
+            dispatch = dispatch,
+            autoFocusPlayPause = autoFocusPlayPause,
+        )
+    }
 }

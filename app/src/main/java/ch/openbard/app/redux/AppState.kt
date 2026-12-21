@@ -9,6 +9,14 @@ import ch.smoca.redux.State
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
+/**
+ * Durable application state.
+ *
+ * Transient playback state deliberately does **not** live here. The `MediaController` exposed
+ * through `LocalMediaPlayer` is the single source of truth for what is playing, its transport
+ * state and its progress. Mirroring any of that into Redux only produced two answers to one
+ * question.
+ */
 @Immutable
 @Serializable
 data class AppState(
@@ -17,8 +25,6 @@ data class AppState(
     val lastScannedAt: Long = 0,
     @Transient
     val navigation: AppNavigation = AppNavigation(),
-    @Transient
-    val player: Player = Player(),
     @Transient
     val permissions: Permissions = Permissions(),
 ) : State {
@@ -64,17 +70,6 @@ fun Map.Entry<Long, Song>.toMediaItem(): MediaItem =
                 .setArtworkUri(value.artworkUrl?.toUri())
                 .build(),
         ).build()
-
-@Immutable
-data class Player(
-    val isInitialized: Boolean = false,
-    val isPlaying: Boolean = false,
-    val isRepeatOn: Boolean = false,
-    val isShuffleOn: Boolean = false,
-    val currentPlaylist: List<Long> = emptyList(),
-    val currentlyPlayingSongId: Long? = null,
-    val currentlyPlayingSongProgress: Long = 0,
-)
 
 @Immutable
 data class Permissions(

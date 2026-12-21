@@ -11,12 +11,12 @@ plugins {
 android {
     namespace = "ch.openbard.app"
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
         applicationId = "ch.openbard.app"
-        minSdk = 35
+        minSdk = 34
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"

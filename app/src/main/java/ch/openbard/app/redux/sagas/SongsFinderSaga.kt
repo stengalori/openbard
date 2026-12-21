@@ -37,8 +37,14 @@ class SongsFinderSaga(
                 val mediaStoreQuery = MediaStoreQuery(newState.lastScannedAt)
                 mediaStoreQuery.registerObserver(context, contentObserver)
                 val newSongs = mediaStoreQuery.query(context)
+                val validIds = mediaStoreQuery.queryIds(context)
                 dispatch(SongsReducer.SongsAction.UpdateLastScan(System.currentTimeMillis()))
-                dispatch(SongsReducer.SongsAction.UpdateSongs(newSongs))
+                dispatch(
+                    SongsReducer.SongsAction.UpdateSongs(
+                        songs = newSongs,
+                        validIds = validIds,
+                    ),
+                )
             }
         }
     }
