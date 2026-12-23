@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
 import android.database.ContentObserver
+import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
@@ -15,8 +16,7 @@ import kotlinx.coroutines.withContext
 class MediaStoreQuery(
     lastScannedAt: Long,
 ) {
-    @Suppress("MagicNumber")
-    private val lastScannedAtSeconds = lastScannedAt / 1000
+    private val lastScannedAtSeconds = lastScannedAt / MILLIS_PER_SECOND
 
     private val projection =
         arrayOf(
@@ -31,19 +31,17 @@ class MediaStoreQuery(
             MediaStore.Audio.Media.GENRE,
         )
 
-    // do not query music files shorter than 30s
     private val queryArgs =
         Bundle().apply {
             putString(
                 ContentResolver.QUERY_ARG_SQL_SELECTION,
                 """
                 ${MediaStore.Audio.Media.IS_MUSIC} != 0 AND
-                ${MediaStore.Audio.Media.DURATION} >= 30000 AND 
+                ${MediaStore.Audio.Media.DURATION} >= $MIN_DURATION_MS AND
                 (${MediaStore.Audio.Media.DATE_ADDED} > ? OR
                  ${MediaStore.Audio.Media.DATE_MODIFIED} > ?)
                 """.trimIndent(),
             )
-
             putStringArray(
                 ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS,
                 arrayOf(
@@ -51,7 +49,6 @@ class MediaStoreQuery(
                     lastScannedAtSeconds.toString(),
                 ),
             )
-
             putString(
                 ContentResolver.QUERY_ARG_SQL_SORT_ORDER,
                 "${MediaStore.Audio.Media.DATE_MODIFIED} DESC",
@@ -64,117 +61,102 @@ class MediaStoreQuery(
                 ContentResolver.QUERY_ARG_SQL_SELECTION,
                 """
                 ${MediaStore.Audio.Media.IS_MUSIC} != 0 AND
-                ${MediaStore.Audio.Media.DURATION} >= 30000
+                ${MediaStore.Audio.Media.DURATION} >= $MIN_DURATION_MS
                 """.trimIndent(),
             )
         }
 
-    @Suppress("LongMethod", "TooGenericExceptionCaught")
-    suspend fun query(context: Context): Map<Long, Song> =
+    suspend fun query(context: Context): Map<Long, Song>? =
         withContext(Dispatchers.IO) {
-            val songs = mutableMapOf<Long, Song>()
-
             val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
-
-            try {
+            runCatching {
                 context.contentResolver
-                    .query(
-                        collection,
-                        projection,
-                        queryArgs,
-                        null,
-                    )?.use { cursor ->
-                        val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
-                        val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
-                        val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
-                        val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
-                        val albumIdCol =
-                            cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
-                        val durationCol =
-                            cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
-                        val yearCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR)
-                        val trackCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
-                        val genreCol = cursor.getColumnIndex(MediaStore.Audio.Media.GENRE)
-
-                        while (cursor.moveToNext()) {
-                            val id = cursor.getLong(idCol)
-                            val albumId = cursor.getLong(albumIdCol)
-
-                            val contentUri = ContentUris.withAppendedId(collection, id)
-                            val artworkUri = getAlbumArtUri(albumId)
-
-                            songs[id] =
-                                Song(
-                                    title = cursor.getString(titleCol) ?: "?",
-                                    artist = cursor.getString(artistCol) ?: "?",
-                                    album = cursor.getString(albumCol) ?: "?",
-                                    duration = cursor.getLong(durationCol),
-                                    sourceUrl = contentUri.toString(),
-                                    year = cursor.getInt(yearCol),
-                                    trackNumber = cursor.getInt(trackCol),
-                                    genre =
-                                        if (genreCol != -1) {
-                                            cursor.getString(genreCol)
-                                        } else {
-                                            null
-                                        },
-                                    artworkUrl = artworkUri.toString(),
-                                )
-                        }
-                    }
-            } catch (e: Exception) {
-                Log.e("MediaQuery", "Error querying music", e)
-            }
-            songs
+                    .query(collection, projection, queryArgs, null)
+                    ?.use { cursor -> readSongs(cursor, collection) }
+                    .orEmpty()
+            }.onFailure { error ->
+                Log.e(TAG, "Error querying music", error)
+            }.getOrNull()
         }
 
-    @Suppress("TooGenericExceptionCaught")
     suspend fun queryIds(context: Context): Set<Long>? =
         withContext(Dispatchers.IO) {
-            val ids = mutableSetOf<Long>()
             val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
-
-            try {
+            runCatching {
                 context.contentResolver
                     .query(
                         collection,
                         arrayOf(MediaStore.Audio.Media._ID),
                         allIdsQueryArgs,
                         null,
-                    )?.use { cursor ->
-                        val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
-                        while (cursor.moveToNext()) {
-                            ids.add(cursor.getLong(idCol))
-                        }
-                    }
-                ids
-            } catch (e: Exception) {
-                Log.e("MediaQuery", "Error querying music ids", e)
-                null
-            }
+                    )?.use { cursor -> readIds(cursor) }
+                    .orEmpty()
+            }.onFailure { error ->
+                Log.e(TAG, "Error querying music ids", error)
+            }.getOrNull()
         }
 
-    fun registerObserver(
-        context: Context,
-        observer: ContentObserver,
-    ) {
-        context.contentResolver.registerContentObserver(
-            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-            true,
-            observer,
-        )
+    private fun readSongs(
+        cursor: Cursor,
+        collection: Uri,
+    ): Map<Long, Song> {
+        val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+        val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+        val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+        val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
+        val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
+        val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+        val yearCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR)
+        val trackCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
+        val genreCol = cursor.getColumnIndex(MediaStore.Audio.Media.GENRE)
+
+        val songs = mutableMapOf<Long, Song>()
+        while (cursor.moveToNext()) {
+            val id = cursor.getLong(idCol)
+            val albumId = cursor.getLong(albumIdCol)
+            songs[id] =
+                Song(
+                    title = cursor.getString(titleCol).orEmpty(),
+                    artist = cursor.getString(artistCol).orEmpty(),
+                    album = cursor.getString(albumCol),
+                    duration = cursor.getLong(durationCol),
+                    sourceUrl = ContentUris.withAppendedId(collection, id).toString(),
+                    year = cursor.getInt(yearCol),
+                    trackNumber = cursor.getInt(trackCol),
+                    genre = genreCol.takeIf { it != -1 }?.let(cursor::getString),
+                    artworkUrl = albumArtUri(albumId).toString(),
+                )
+        }
+        return songs
     }
 
-    fun unregisterObserver(
-        context: Context,
-        observer: ContentObserver,
-    ) {
-        context.contentResolver.unregisterContentObserver(observer)
+    private fun readIds(cursor: Cursor): Set<Long> {
+        val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+        val ids = mutableSetOf<Long>()
+        while (cursor.moveToNext()) {
+            ids.add(cursor.getLong(idCol))
+        }
+        return ids
     }
 
-    private fun getAlbumArtUri(albumId: Long): Uri =
-        ContentUris.withAppendedId(
-            Uri.parse("content://media/external/audio/albumart"),
-            albumId,
-        )
+    companion object {
+        private const val TAG = "MediaQuery"
+        private const val MILLIS_PER_SECOND = 1_000L
+        private const val MIN_DURATION_MS = 30_000L
+
+        fun registerObserver(
+            context: Context,
+            observer: ContentObserver,
+        ) {
+            context.contentResolver.registerContentObserver(
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                true,
+                observer,
+            )
+        }
+
+        private val albumArtBaseUri = MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI
+
+        private fun albumArtUri(id: Long): Uri = ContentUris.withAppendedId(albumArtBaseUri, id)
+    }
 }

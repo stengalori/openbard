@@ -20,6 +20,8 @@ import androidx.compose.ui.tooling.preview.PreviewDynamicColors
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import ch.openbard.app.ui.theme.OpenBardTheme
 
+private const val TEXT_SLIDE_DIVISOR = 2
+
 @Composable
 fun SongInfo(
     title: String,
@@ -62,8 +64,6 @@ fun SongInfo(
         }
     }
 }
-
-private const val TEXT_SLIDE_DIVISOR = 2
 
 @Composable
 @Preview

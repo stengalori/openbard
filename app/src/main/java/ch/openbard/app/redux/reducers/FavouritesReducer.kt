@@ -18,16 +18,22 @@ class FavouritesReducer : Reducer<AppState> {
     override fun reduce(
         action: Action,
         state: AppState,
-    ): AppState {
-        if (action !is FavouritesAction) return state
-
-        val favourites = state.favourites.toMutableSet()
-
+    ): AppState =
         when (action) {
-            is FavouritesAction.AddToFavourites -> favourites.add(action.songId)
-            is FavouritesAction.RemoveFromFavourites -> favourites.remove(action.songId)
-        }
+            is FavouritesAction.AddToFavourites ->
+                if (action.songId in state.favourites) {
+                    state
+                } else {
+                    state.copy(favourites = state.favourites + action.songId)
+                }
 
-        return state.copy(favourites = favourites)
-    }
+            is FavouritesAction.RemoveFromFavourites ->
+                if (action.songId in state.favourites) {
+                    state.copy(favourites = state.favourites - action.songId)
+                } else {
+                    state
+                }
+
+            else -> state
+        }
 }

@@ -71,3 +71,17 @@ private fun Preview() {
         )
     }
 }
+
+@Composable
+@Preview(name = "Loading")
+@PreviewLightDark
+@PreviewDynamicColors
+private fun LoadingPreview() {
+    OpenBardTheme {
+        AlbumArt(
+            modifier = Modifier.aspectRatio(1f),
+            uri = "https://example.com/artwork.jpg",
+            contentDescription = "Album art",
+        )
+    }
+}

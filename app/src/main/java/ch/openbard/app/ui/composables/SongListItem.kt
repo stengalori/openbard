@@ -1,21 +1,18 @@
 package ch.openbard.app.ui.composables
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewDynamicColors
@@ -28,32 +25,38 @@ import ch.openbard.app.ui.theme.OpenBardTheme
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
 
+private val ItemContentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+private val AlbumArtSize = 56.dp
+
 @Composable
 fun SongListItem(
     song: Song,
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
 ) {
-    val shape = MaterialTheme.shapes.small
-
     ListItem(
+        onClick = onClick,
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(shape)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = ripple(focusRingShape = shape),
-                    onClickLabel = stringResource(R.string.play_song, song.title),
-                    role = Role.Button,
-                    onClick = onClick,
-                ),
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                .semantics { role = Role.Button },
+        shapes =
+            ListItemDefaults.shapes(
+                shape = MaterialTheme.shapes.large,
+                pressedShape = MaterialTheme.shapes.medium,
+                focusedShape = MaterialTheme.shapes.medium,
+            ),
+        colors =
+            ListItemDefaults.colors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
+        elevation = ListItemDefaults.elevation(),
+        contentPadding = ItemContentPadding,
         leadingContent = {
             AlbumArt(
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(AlbumArtSize),
                 uri = song.artworkUrl,
-                shape = shape,
+                shape = MaterialTheme.shapes.medium,
                 contentDescription = stringResource(R.string.album_art, song.title),
             )
         },
@@ -62,24 +65,26 @@ fun SongListItem(
                 Text(
                     text = duration.toDuration(DurationUnit.MILLISECONDS).toHhMmSs(),
                     style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },
         supportingContent = {
             Text(
                 text = song.artist,
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        content = {
-            Text(
-                text = song.title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-    )
+    ) {
+        Text(
+            text = song.title,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable

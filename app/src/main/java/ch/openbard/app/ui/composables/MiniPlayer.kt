@@ -1,44 +1,40 @@
 package ch.openbard.app.ui.composables
 
 import androidx.annotation.OptIn
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -70,20 +66,18 @@ import ch.openbard.app.ui.LocalMediaPlayer
 import ch.openbard.app.ui.theme.OpenBardTheme
 import kotlinx.coroutines.launch
 
-private const val AMPLITUDE_PLAYING = 1f
-private const val AMPLITUDE_IDLE = 0f
 private const val PROGRESS_TICK_COUNT = 200
 private const val NO_OFFSET = 0f
 private const val DISMISS_DURATION_MS = 180
 
-private val CompactWidth = 240.dp
-private val MaxContentWidth = 720.dp
 private val ArtworkSize = 48.dp
-
-/** How far the card has to travel down before letting go dismisses it. */
+private val PlayerPadding = 16.dp
+private val ContentPaddingHorizontal = 12.dp
+private val ContentPaddingVertical = 8.dp
+private val Spacing = 12.dp
+private val ActionSpacing = 8.dp
+private val ProgressHeight = 8.dp
 private val DismissThreshold = 60.dp
-
-/** How far the card slides while it animates out. Comfortably past the bottom edge. */
 private val DismissDistance = 240.dp
 
 private val SNAP_BACK_SPEC: FiniteAnimationSpec<Float> =
@@ -96,15 +90,14 @@ private val DISMISS_SPEC: FiniteAnimationSpec<Float> =
 @Composable
 fun MiniPlayer(
     song: Song,
+    modifier: Modifier = Modifier,
     onPlayPause: () -> Unit = {},
     onClick: () -> Unit = {},
     onDismiss: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     val player = LocalMediaPlayer.current
     val playPauseState = rememberPlayPauseButtonState(player)
     val isPlaying = player != null && !playPauseState.showPlay
-    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val dismissLabel = stringResource(R.string.dismiss_player)
@@ -114,6 +107,8 @@ fun MiniPlayer(
         modifier =
             modifier
                 .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                .padding(PlayerPadding)
                 .pointerInput(Unit) {
                     val threshold = DismissThreshold.toPx()
                     detectVerticalDragGestures(
@@ -165,7 +160,6 @@ fun MiniPlayer(
                         )
                 }.graphicsLayer {
                     translationY = dragOffset
-                    // Fades out across the full travel, so the card is gone by the time it leaves.
                     alpha = (1f - dragOffset / DismissDistance.toPx()).coerceIn(0f, 1f)
                 },
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -176,41 +170,20 @@ fun MiniPlayer(
             player = LocalMediaPlayer.current,
             totalTickCount = PROGRESS_TICK_COUNT,
         ) {
-            BoxWithConstraints {
-                val isNarrow = maxWidth < CompactWidth
-                AnimatedContent(
-                    targetState = isNarrow,
-                    transitionSpec = {
-                        fadeIn(effectsSpec).togetherWith(fadeOut(effectsSpec))
-                    },
-                    label = "MiniPlayerLayout",
-                ) { narrow ->
-                    if (narrow) {
-                        CompactMiniPlayer(
-                            song = song,
-                            isPlaying = isPlaying,
-                            onPlayPause = onPlayPause,
-                            onClick = onClick,
-                            onDismiss = onDismiss,
-                        )
-                    } else {
-                        WideMiniPlayer(
-                            song = song,
-                            isPlaying = isPlaying,
-                            fraction = currentPositionProgress,
-                            onPlayPause = onPlayPause,
-                            onClick = onClick,
-                            onDismiss = onDismiss,
-                        )
-                    }
-                }
-            }
+            MiniPlayerContent(
+                song = song,
+                isPlaying = isPlaying,
+                fraction = currentPositionProgress,
+                onPlayPause = onPlayPause,
+                onClick = onClick,
+                onDismiss = onDismiss,
+            )
         }
     }
 }
 
 @Composable
-private fun WideMiniPlayer(
+private fun MiniPlayerContent(
     song: Song,
     isPlaying: Boolean,
     fraction: Float,
@@ -218,17 +191,18 @@ private fun WideMiniPlayer(
     onClick: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val restingWavelength = WavyProgressIndicatorDefaults.LinearDeterminateWavelength
-
     Column(
         modifier =
             Modifier
-                .widthIn(max = MaxContentWidth)
                 .fillMaxWidth()
                 .miniPlayerClick(onClick = onClick, onDismiss = onDismiss),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier =
+                Modifier.padding(
+                    horizontal = ContentPaddingHorizontal,
+                    vertical = ContentPaddingVertical,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AlbumArt(
@@ -238,7 +212,7 @@ private fun WideMiniPlayer(
                 contentDescription = stringResource(R.string.album_art, song.title),
             )
 
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Spacing))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -256,46 +230,15 @@ private fun WideMiniPlayer(
                 )
             }
 
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(ActionSpacing))
 
             PlayPauseButton(isPlaying = isPlaying, onPlayPause = onPlayPause)
         }
 
-        // Recreate on play/pause so the indicator starts at the right amplitude.
-        // Material drops new amplitude targets while a previous animation is running.
-        key(isPlaying) {
-            LinearWavyProgressIndicator(
-                progress = { fraction },
-                modifier = Modifier.fillMaxWidth(),
-                amplitude = { if (isPlaying) AMPLITUDE_PLAYING else AMPLITUDE_IDLE },
-                wavelength = restingWavelength,
-                // Zero wave speed is what actually stops the wave; Material's wave-offset
-                // animation is gated on speed only, never on amplitude.
-                waveSpeed = if (isPlaying) restingWavelength else 0.dp,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CompactMiniPlayer(
-    song: Song,
-    isPlaying: Boolean,
-    onPlayPause: () -> Unit,
-    onClick: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Box(
-        modifier = Modifier.miniPlayerClick(onClick = onClick, onDismiss = onDismiss),
-        contentAlignment = Alignment.Center,
-    ) {
-        AlbumArt(
-            modifier = Modifier.fillMaxSize(),
-            uri = song.artworkUrl,
-            shape = MaterialTheme.shapes.large,
-            contentDescription = stringResource(R.string.album_art, song.title),
+        LinearProgressIndicator(
+            progress = { fraction },
+            modifier = Modifier.fillMaxWidth().height(ProgressHeight),
         )
-        PlayPauseButton(isPlaying = isPlaying, onPlayPause = onPlayPause)
     }
 }
 
@@ -304,8 +247,6 @@ private fun PlayPauseButton(
     isPlaying: Boolean,
     onPlayPause: () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-
     IconButton(
         onClick = onPlayPause,
         shapes =
@@ -314,14 +255,12 @@ private fun PlayPauseButton(
                 pressedShape = IconButtonDefaults.smallSquareShape,
             ),
         modifier =
-            Modifier
-                .size(
-                    IconButtonDefaults.extraSmallContainerSize(
-                        IconButtonDefaults.IconButtonWidthOption.Uniform,
-                    ),
-                ).pressScale(interactionSource),
+            Modifier.size(
+                IconButtonDefaults.smallContainerSize(
+                    IconButtonDefaults.IconButtonWidthOption.Uniform,
+                ),
+            ),
         colors = IconButtonDefaults.filledTonalIconButtonColors(),
-        interactionSource = interactionSource,
     ) {
         Icon(
             painter =
@@ -365,47 +304,20 @@ private suspend fun animateOffset(
     }
 }
 
+private val PreviewSong =
+    Song(
+        title = "Test Song",
+        artist = "Test Artist",
+        sourceUrl = "http://example.com",
+        duration = 180000,
+    )
+
 @Composable
 @Preview
 @PreviewLightDark
 @PreviewDynamicColors
 private fun Preview() {
     OpenBardTheme {
-        Column {
-            MiniPlayer(
-                song =
-                    Song(
-                        title = "Test Song",
-                        artist = "Test Artist",
-                        sourceUrl = "http://example.com",
-                        duration = 180000,
-                    ),
-            )
-            MiniPlayer(
-                song =
-                    Song(
-                        title = "Test Song",
-                        artist = "Test Artist",
-                        sourceUrl = "http://example.com",
-                        duration = 180000,
-                    ),
-            )
-        }
-    }
-}
-
-@Composable
-@Preview(name = "Compact", widthDp = 192, heightDp = 96)
-private fun CompactPreview() {
-    OpenBardTheme {
-        MiniPlayer(
-            song =
-                Song(
-                    title = "Test Song",
-                    artist = "Test Artist",
-                    sourceUrl = "http://example.com",
-                    duration = 180000,
-                ),
-        )
+        MiniPlayer(song = PreviewSong)
     }
 }

@@ -9,11 +9,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,6 +24,7 @@ import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -45,6 +43,7 @@ import ch.openbard.app.ui.rememberCurrentMediaItemId
 import ch.openbard.app.ui.screens.Home
 import ch.openbard.app.ui.screens.MusicPlayer
 import ch.openbard.app.ui.screens.Settings
+import ch.openbard.app.ui.screens.toLibraryUiState
 import ch.smoca.redux.Action
 
 private const val SLIDE_DIVISOR = 4
@@ -54,6 +53,7 @@ private const val SLIDE_DIVISOR = 4
 fun AppNavigation(
     state: AppState,
     dispatch: (Action) -> Unit,
+    onRequestPermission: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val songId = rememberCurrentMediaItemId()
@@ -62,19 +62,22 @@ fun AppNavigation(
     val isTwoPane = currentWindowSizeClass().isExpandedWidth
     val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val sizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
-
+    val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val sceneStrategy =
-        ListDetailSceneStrategy<BackStackEntry>(
-            shouldHandleSinglePaneLayout = false,
-            backNavigationBehavior = BackNavigationBehavior.PopUntilScaffoldValueChange,
-            directive = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2()),
-            adaptStrategies = ListDetailPaneScaffoldDefaults.adaptStrategies(),
-            paneExpansionDragHandle = null,
-            paneExpansionState = null,
-        )
+        remember(adaptiveInfo) {
+            ListDetailSceneStrategy<BackStackEntry>(
+                shouldHandleSinglePaneLayout = false,
+                backNavigationBehavior = BackNavigationBehavior.PopUntilScaffoldValueChange,
+                directive = calculatePaneScaffoldDirective(adaptiveInfo),
+                adaptStrategies = ListDetailPaneScaffoldDefaults.adaptStrategies(),
+                paneExpansionDragHandle = null,
+                paneExpansionState = null,
+            )
+        }
 
     NavigationSuiteScaffold(
         modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surface,
         navigationItems = {
             NavigationSuiteItems.entries.forEach { suiteItem ->
                 NavigationSuiteItem(
@@ -97,12 +100,7 @@ fun AppNavigation(
             }
         },
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing),
-        ) {
+        Column(modifier = Modifier.fillMaxSize()) {
             Screens(
                 modifier =
                     Modifier
@@ -114,6 +112,7 @@ fun AppNavigation(
                 onPopBackStack = {
                     dispatch(NavigationReducer.NavigationAction.PopBackStack)
                 },
+                onRequestPermission = onRequestPermission,
             )
 
             AnimatedVisibility(
@@ -149,9 +148,10 @@ fun AppNavigation(
 private fun Screens(
     modifier: Modifier = Modifier,
     state: AppState,
-    dispatch: (Action) -> Unit = {},
+    dispatch: (Action) -> Unit,
     sceneStrategy: SceneStrategy<BackStackEntry>,
-    onPopBackStack: () -> Unit = {},
+    onPopBackStack: () -> Unit,
+    onRequestPermission: () -> Unit,
 ) {
     val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val offsetSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
@@ -182,16 +182,17 @@ private fun Screens(
                         ),
                 ) {
                     Home(
-                        songs = state.songs,
+                        uiState = state.toLibraryUiState(),
                         navigate = { songId ->
                             dispatch(PlayerSaga.PlayerAction.PlaySong(songId))
                         },
+                        onRequestPermission = onRequestPermission,
                     )
                 }
                 entry<BackStackEntry.Player>(
                     metadata = ListDetailSceneStrategy.detailPane(),
                 ) {
-                    PlayerPane(state, dispatch, autoFocusPlayPause = true)
+                    PlayerPane(state, dispatch)
                 }
                 entry<BackStackEntry.Settings> {
                     Settings()
@@ -204,7 +205,6 @@ private fun Screens(
 private fun PlayerPane(
     state: AppState,
     dispatch: (Action) -> Unit,
-    autoFocusPlayPause: Boolean = false,
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -213,7 +213,6 @@ private fun PlayerPane(
         MusicPlayer(
             state = state,
             dispatch = dispatch,
-            autoFocusPlayPause = autoFocusPlayPause,
         )
     }
 }

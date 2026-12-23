@@ -6,10 +6,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import androidx.media3.common.AudioAttributes
-import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
-import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -23,17 +20,12 @@ import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.lang.Exception
 
 @Suppress("TooManyFunctions")
 class PlayerSaga(
     context: Context,
 ) : Saga<AppState>(),
     Player.Listener {
-    /**
-     * Transport commands. Playback *state* is never published back into the store - the UI reads it
-     * from [player].
-     */
     sealed class PlayerAction : Action {
         data class PlaySong(
             val songId: Long,
@@ -61,14 +53,9 @@ class PlayerSaga(
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private lateinit var controller: MediaController
-
+    private var controller: MediaController? = null
     private val mutablePlayer = MutableStateFlow<Player?>(null)
 
-    /**
-     * The session backing playback, exposed so composables can read the media clock directly
-     * instead of mirroring playback state through the Redux state.
-     */
     val player: StateFlow<Player?> = mutablePlayer.asStateFlow()
 
     init {
@@ -80,9 +67,14 @@ class PlayerSaga(
         val controllerFuture = MediaController.Builder(context, sessionToken).buildAsync()
         controllerFuture.addListener(
             {
-                controller = controllerFuture.get()
-                controller.addListener(this)
-                mutablePlayer.value = controller
+                runCatching { controllerFuture.get() }
+                    .onSuccess { mediaController ->
+                        controller = mediaController
+                        mediaController.addListener(this)
+                        mutablePlayer.value = mediaController
+                    }.onFailure { error ->
+                        Log.e(TAG, "Could not connect to playback service", error)
+                    }
             },
             MoreExecutors.directExecutor(),
         )
@@ -96,18 +88,18 @@ class PlayerSaga(
         when (action) {
             is PlayerAction.PlaySong -> playSong(action.songId, newState.songs)
             PlayerAction.TogglePlayPause ->
-                executeSafely {
+                withController { controller ->
                     if (controller.isPlaying) controller.pause() else controller.play()
                 }
 
-            is PlayerAction.SeekTo -> executeSafely { controller.seekTo(action.whereTo) }
-            PlayerAction.SeekToNext -> executeSafely { controller.seekToNextMediaItem() }
-            PlayerAction.SeekToPrevious -> executeSafely { controller.seekToPreviousMediaItem() }
+            is PlayerAction.SeekTo -> withController { it.seekTo(action.whereTo) }
+            PlayerAction.SeekToNext -> withController { it.seekToNextMediaItem() }
+            PlayerAction.SeekToPrevious -> withController { it.seekToPreviousMediaItem() }
             is PlayerAction.SetShuffleMode ->
-                executeSafely { controller.shuffleModeEnabled = action.enabled }
+                withController { it.shuffleModeEnabled = action.enabled }
 
             PlayerAction.CycleRepeatMode ->
-                executeSafely { controller.repeatMode = nextRepeatMode(controller.repeatMode) }
+                withController { it.repeatMode = nextRepeatMode(it.repeatMode) }
 
             PlayerAction.Stop -> stop()
             PlayerAction.Release -> release()
@@ -115,12 +107,6 @@ class PlayerSaga(
         }
     }
 
-    /**
-     * Loads the library as the queue, starting at [songId].
-     *
-     * The intent travels in the action instead of being read back out of the store, so the reducer
-     * no longer has to keep a "currently playing" pointer around for the saga's benefit.
-     */
     private fun playSong(
         songId: Long,
         songs: Map<Long, Song>,
@@ -129,23 +115,13 @@ class PlayerSaga(
         val startIndex = entries.indexOfFirst { it.key == songId }
         if (startIndex < 0) return
 
-        executeSafely {
+        withController { controller ->
             controller.setMediaItems(entries.map { it.toMediaItem() }, startIndex, 0)
-            controller.setAudioAttributes(
-                AudioAttributes
-                    .Builder()
-                    .setUsage(C.USAGE_MEDIA)
-                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                    .build(),
-                false,
-            )
-            controller.playbackParameters = PlaybackParameters(1.0f, 1.0f)
             controller.prepare()
             controller.play()
         }
     }
 
-    /** OFF -> ONE -> ALL -> OFF, matching media3's `RepeatButtonState` default sequence. */
     private fun nextRepeatMode(current: Int): Int =
         when (current) {
             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ONE
@@ -153,19 +129,19 @@ class PlayerSaga(
             else -> Player.REPEAT_MODE_OFF
         }
 
-    @Suppress("TooGenericExceptionCaught")
-    private fun executeSafely(block: () -> Unit) {
-        try {
-            mainHandler.post {
-                block()
+    private fun withController(block: (MediaController) -> Unit) {
+        val controller = controller ?: return
+        mainHandler.post {
+            try {
+                block(controller)
+            } catch (e: IllegalStateException) {
+                Log.e(TAG, "Player command failed", e)
             }
-        } catch (e: Exception) {
-            Log.e("${javaClass.simpleName}", "${e.message}")
         }
     }
 
     private fun stop() {
-        executeSafely {
+        withController { controller ->
             controller.stop()
             controller.clearMediaItems()
         }
@@ -174,15 +150,19 @@ class PlayerSaga(
     private fun release() {
         stop()
         mainHandler.post {
-            controller.removeListener(this)
-            controller.release()
+            val activeController = controller ?: return@post
+            activeController.removeListener(this)
+            activeController.release()
+            controller = null
+            mutablePlayer.value = null
         }
     }
 
     override fun onPlayerError(error: PlaybackException) {
-        Log.e("${javaClass.simpleName}", "${error.message}")
-        mainHandler.post {
-            controller.release()
-        }
+        Log.e(TAG, "Playback error", error)
+    }
+
+    companion object {
+        private const val TAG = "PlayerSaga"
     }
 }

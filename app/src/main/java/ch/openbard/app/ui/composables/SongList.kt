@@ -9,13 +9,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -28,7 +22,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import ch.openbard.app.redux.Song
 import ch.openbard.app.ui.adaptive.isCompactWidth
-import ch.openbard.app.ui.adaptive.isLeanbackEnabled
 import ch.openbard.app.ui.adaptive.toWindowSizeClass
 import ch.openbard.app.ui.theme.OpenBardTheme
 
@@ -44,18 +37,7 @@ fun SongList(
     onItemClick: (Long) -> Unit = {},
 ) {
     val entries = songs.entries.toList()
-    val isLeanback = isLeanbackEnabled()
     val firstItemRequester = remember { FocusRequester() }
-    var requestedInitialFocus by rememberSaveable { mutableStateOf(false) }
-
-    LaunchedEffect(isLeanback, entries.isNotEmpty()) {
-        if (isLeanback && entries.isNotEmpty() && !requestedInitialFocus) {
-            // Wait for the lazy grid to compose its first item before requesting focus.
-            withFrameNanos { }
-            requestedInitialFocus = true
-            runCatching { firstItemRequester.requestFocus() }
-        }
-    }
 
     BoxWithConstraints(modifier) {
         val sizeClass = DpSize(maxWidth, maxHeight).toWindowSizeClass()
@@ -101,6 +83,22 @@ fun SongList(
     }
 }
 
+private val PreviewSongs =
+    mapOf(
+        1L to
+            Song(
+                title = "Test Song 1",
+                artist = "Test Artist 1",
+                sourceUrl = "http://example.com",
+            ),
+        2L to
+            Song(
+                title = "Test Song 2",
+                artist = "Test Artist 2",
+                sourceUrl = "http://example.com",
+            ),
+    )
+
 @Composable
 @Preview
 @PreviewLightDark
@@ -108,22 +106,6 @@ fun SongList(
 @PreviewScreenSizes
 private fun Preview() {
     OpenBardTheme {
-        SongList(
-            songs =
-                mapOf(
-                    1L to
-                        Song(
-                            title = "Test Song 1",
-                            artist = "Test Artist 1",
-                            sourceUrl = "http://example.com",
-                        ),
-                    2L to
-                        Song(
-                            title = "Test Song 2",
-                            artist = "Test Artist 2",
-                            sourceUrl = "http://example.com",
-                        ),
-                ),
-        )
+        SongList(songs = PreviewSongs)
     }
 }

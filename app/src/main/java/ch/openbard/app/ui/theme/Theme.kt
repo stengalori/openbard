@@ -21,6 +21,9 @@ private val OpenBardShapes =
         medium = RoundedCornerShape(16.dp),
         large = RoundedCornerShape(24.dp),
         extraLarge = RoundedCornerShape(32.dp),
+        largeIncreased = RoundedCornerShape(28.dp),
+        extraLargeIncreased = RoundedCornerShape(36.dp),
+        extraExtraLarge = RoundedCornerShape(40.dp),
     )
 
 @Composable

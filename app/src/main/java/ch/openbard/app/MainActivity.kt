@@ -7,10 +7,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import ch.openbard.app.redux.AppState
 import ch.openbard.app.redux.reducers.PermissionsReducer
@@ -49,13 +53,22 @@ class MainActivity : ComponentActivity() {
                 if (state.permissions.canReadMediaAudio) {
                     store.dispatch(SongsFinderSaga.SongsFinderAction.Query)
                 } else {
-                    permissionLauncher.launch(Manifest.permission.READ_MEDIA_AUDIO)
+                    requestAudioPermission()
                 }
             }
 
             OpenBardTheme {
-                CompositionLocalProvider(LocalMediaPlayer provides mediaPlayer) {
-                    AppNavigation(state, store::dispatch)
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.surface,
+                ) {
+                    CompositionLocalProvider(LocalMediaPlayer provides mediaPlayer) {
+                        AppNavigation(
+                            state = state,
+                            dispatch = store::dispatch,
+                            onRequestPermission = ::requestAudioPermission,
+                        )
+                    }
                 }
             }
         }
@@ -63,10 +76,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        checkAndUpdatePermissions()
+        store.dispatch(PermissionsReducer.PermissionsAction.UpdateReadMediaAudio(canReadAudio))
     }
 
-    private fun checkAndUpdatePermissions() {
-        store.dispatch(PermissionsReducer.PermissionsAction.UpdateReadMediaAudio(canReadAudio))
+    private fun requestAudioPermission() {
+        permissionLauncher.launch(Manifest.permission.READ_MEDIA_AUDIO)
     }
 }

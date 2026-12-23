@@ -8,7 +8,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -24,7 +23,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -43,10 +41,12 @@ import ch.openbard.app.R
 import ch.openbard.app.ui.LocalMediaPlayer
 import ch.openbard.app.ui.theme.OpenBardTheme
 
-private const val ICON_SCALE_FROM = 0.7f
-private const val ICON_SCALE_TO = 0.7f
+private const val ICON_ENTER_SCALE = 0.7f
+private const val ICON_EXIT_SCALE = 0.7f
+private const val PREVIEW_SPACING = 16
 
 private val PlayPauseIconSize = ButtonDefaults.LargeIconSize
+private val ControlsSpacing = 12.dp
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -81,14 +81,7 @@ private fun PlaybackControlsContent(
     val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val haptics = LocalHapticFeedback.current
 
-    // Hoisted so each button can animate on its own press state.
-    val previousSource = remember { MutableInteractionSource() }
-    val playPauseSource = remember { MutableInteractionSource() }
-    val nextSource = remember { MutableInteractionSource() }
-
-    val sideSize =
-        IconButtonDefaults.largeContainerSize(IconButtonDefaults.IconButtonWidthOption.Uniform)
-    val playPauseSize =
+    val buttonSize =
         IconButtonDefaults.largeContainerSize(IconButtonDefaults.IconButtonWidthOption.Uniform)
 
     val sideShapes =
@@ -107,8 +100,8 @@ private fun PlaybackControlsContent(
             Modifier
                 .fillMaxWidth()
                 .focusGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(ControlsSpacing, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(ControlsSpacing),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         FilledTonalIconButton(
@@ -117,11 +110,7 @@ private fun PlaybackControlsContent(
                 onPrevious()
             },
             shapes = sideShapes,
-            modifier =
-                Modifier
-                    .size(sideSize)
-                    .pressScale(previousSource),
-            interactionSource = previousSource,
+            modifier = Modifier.size(buttonSize),
         ) {
             Icon(
                 painterResource(R.drawable.ic_previous),
@@ -132,22 +121,26 @@ private fun PlaybackControlsContent(
         FilledIconButton(
             onClick = onPlayPause,
             shapes = playPauseShapes,
-            interactionSource = playPauseSource,
             modifier =
                 Modifier
-                    .size(playPauseSize)
-                    .focusRequesterIfNotNull(playPauseFocusRequester)
-                    .pressScale(playPauseSource),
+                    .size(buttonSize)
+                    .then(
+                        if (playPauseFocusRequester != null) {
+                            Modifier.focusRequester(playPauseFocusRequester)
+                        } else {
+                            Modifier
+                        },
+                    ),
         ) {
             AnimatedContent(
                 targetState = playing,
                 transitionSpec = {
                     val enter =
                         fadeIn(effectsSpec) +
-                            scaleIn(initialScale = ICON_SCALE_FROM, animationSpec = spatialSpec)
+                            scaleIn(initialScale = ICON_ENTER_SCALE, animationSpec = spatialSpec)
                     val exit =
                         fadeOut(effectsSpec) +
-                            scaleOut(targetScale = ICON_SCALE_TO, animationSpec = spatialSpec)
+                            scaleOut(targetScale = ICON_EXIT_SCALE, animationSpec = spatialSpec)
                     enter togetherWith exit
                 },
                 label = "PlayPauseIcon",
@@ -172,11 +165,7 @@ private fun PlaybackControlsContent(
                 onNext()
             },
             shapes = sideShapes,
-            modifier =
-                Modifier
-                    .size(sideSize)
-                    .pressScale(nextSource),
-            interactionSource = nextSource,
+            modifier = Modifier.size(buttonSize),
         ) {
             Icon(
                 painterResource(R.drawable.ic_next),
@@ -185,9 +174,6 @@ private fun PlaybackControlsContent(
         }
     }
 }
-
-private fun Modifier.focusRequesterIfNotNull(requester: FocusRequester?): Modifier =
-    if (requester != null) focusRequester(requester) else this
 
 @Composable
 @Preview
@@ -203,7 +189,7 @@ private fun Preview() {
                 onPrevious = {},
                 playPauseFocusRequester = null,
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(PREVIEW_SPACING.dp))
             PlaybackControlsContent(
                 playing = true,
                 onPlayPause = {},

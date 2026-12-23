@@ -15,9 +15,7 @@ class LoggerMiddleware : Middleware<AppState> {
     ) {
         if (BuildConfig.DEBUG) {
             Log.v("Redux", "${action.javaClass.simpleName}: $action")
-            next(action)
-        } else {
-            next(action)
         }
+        next(action)
     }
 }

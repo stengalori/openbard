@@ -17,13 +17,6 @@ fun currentWindowSizeClass(): WindowSizeClass = currentWindowAdaptiveInfoV2().wi
 @Composable
 fun currentPosture(): Posture = currentWindowAdaptiveInfoV2().windowPosture
 
-/**
- * Computes the [WindowSizeClass] of the layout container that measured [this] size.
- *
- * Panes rarely match the window they live in - the list pane of a landscape tablet is well under
- * the window's expanded width - so pane-level layouts must branch on their own size class rather
- * than on [currentWindowSizeClass].
- */
 fun DpSize.toWindowSizeClass(): WindowSizeClass =
     WindowSizeClass.BREAKPOINTS_V2.computeWindowSizeClass(
         widthDp = width.value,

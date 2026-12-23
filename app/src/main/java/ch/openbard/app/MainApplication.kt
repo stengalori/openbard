@@ -13,13 +13,11 @@ import ch.openbard.app.redux.sagas.PlayerSaga
 import ch.openbard.app.redux.sagas.SongsFinderSaga
 import ch.smoca.redux.Store
 import ch.smoca.redux.stateobservers.StateObserverMiddleware
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import java.io.File
 
 class MainApplication : Application() {
-    lateinit var store: Store<AppState>
-    lateinit var playerSaga: PlayerSaga
+    internal lateinit var store: Store<AppState>
+    internal lateinit var playerSaga: PlayerSaga
 
     override fun onCreate() {
         super.onCreate()
@@ -53,22 +51,20 @@ class MainApplication : Application() {
 
     private fun loadState(): AppState {
         val file = File(filesDir, AppState.FILE_NAME)
-        return if (file.exists()) {
+        if (!file.exists()) return AppState()
+
+        return try {
             file.bufferedReader().use {
-                try {
-                    Json.decodeFromString<AppState>(it.readText())
-                } catch (e: SerializationException) {
-                    Log.e("Redux", "Could not serialize state file: ${e.message}")
-                    file.delete()
-                    AppState()
-                } catch (e: IllegalArgumentException) {
-                    Log.e("Redux", "Could not serialize state file: ${e.message}")
-                    file.delete()
-                    AppState()
-                }
+                StatePersistenceObserver.json.decodeFromString<AppState>(it.readText())
             }
-        } else {
+        } catch (e: IllegalArgumentException) {
+            Log.e(TAG, "Could not decode state file", e)
+            file.delete()
             AppState()
         }
+    }
+
+    companion object {
+        private const val TAG = "Redux"
     }
 }

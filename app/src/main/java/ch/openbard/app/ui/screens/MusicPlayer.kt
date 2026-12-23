@@ -8,19 +8,20 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,9 +45,10 @@ import ch.openbard.app.ui.adaptive.currentPosture
 import ch.openbard.app.ui.adaptive.isCompactHeight
 import ch.openbard.app.ui.adaptive.isCompactWidth
 import ch.openbard.app.ui.adaptive.isExpandedWidth
-import ch.openbard.app.ui.adaptive.isLeanbackEnabled
 import ch.openbard.app.ui.adaptive.toWindowSizeClass
 import ch.openbard.app.ui.composables.AlbumArt
+import ch.openbard.app.ui.composables.EmptyStateShape
+import ch.openbard.app.ui.composables.ExpressiveEmptyState
 import ch.openbard.app.ui.composables.MediaProgressBar
 import ch.openbard.app.ui.composables.PlaybackControls
 import ch.openbard.app.ui.composables.QueueControls
@@ -56,13 +58,12 @@ import ch.openbard.app.ui.theme.OpenBardTheme
 import ch.smoca.redux.Action
 
 private val WideLayoutMaxWidth = 1000.dp
-private val WideArtMaxSize = 480.dp
+private val ArtMaxSize = 480.dp
 private val ControlsMinWidth = 350.dp
 private val ControlsMaxWidth = 500.dp
-private val StackedArtMaxSize = 480.dp
 private val ScreenPadding = 16.dp
 private val WidePadding = 24.dp
-private val ContentSpacing = 16.dp
+private val ContentSpacing = 24.dp
 private val CompactSpacing = 12.dp
 
 @Composable
@@ -70,7 +71,6 @@ fun MusicPlayer(
     state: AppState,
     dispatch: (Action) -> Unit = {},
     modifier: Modifier = Modifier,
-    autoFocusPlayPause: Boolean = false,
 ) {
     val songId = rememberCurrentMediaItemId()
     val song = songId?.let { state.songs[it] }
@@ -98,15 +98,7 @@ fun MusicPlayer(
             },
         )
 
-    val isLeanback = isLeanbackEnabled()
     val playPauseRequester = remember { FocusRequester() }
-
-    LaunchedEffect(autoFocusPlayPause, isLeanback) {
-        if (autoFocusPlayPause && isLeanback) {
-            playPauseRequester.requestFocus()
-        }
-    }
-
     val isTabletop = currentPosture().isTabletop
 
     BoxWithConstraints(
@@ -121,7 +113,8 @@ fun MusicPlayer(
                         ),
                     ),
                 ).focusGroup()
-                .focusRestorer(fallback = playPauseRequester),
+                .focusRestorer(fallback = playPauseRequester)
+                .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         val sizeClass = DpSize(maxWidth, maxHeight).toWindowSizeClass()
         val isWide = sizeClass.isExpandedWidth && !isTabletop
@@ -169,7 +162,7 @@ private fun MusicPlayerWide(
                 AlbumArt(
                     modifier =
                         Modifier
-                            .widthIn(max = WideArtMaxSize)
+                            .widthIn(max = ArtMaxSize)
                             .fillMaxWidth()
                             .aspectRatio(1f),
                     uri = song.artworkUrl,
@@ -213,7 +206,7 @@ private fun MusicPlayerStacked(
         AlbumArt(
             modifier =
                 Modifier
-                    .widthIn(max = StackedArtMaxSize)
+                    .widthIn(max = ArtMaxSize)
                     .fillMaxWidth()
                     .aspectRatio(1f),
             uri = song.artworkUrl,
@@ -234,6 +227,7 @@ private fun PlayerContent(
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(ContentSpacing),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         SongInfo(song.title, song.artist)
 
@@ -260,12 +254,13 @@ private fun PlayerContent(
 
 @Composable
 private fun NothingPlaying(modifier: Modifier = Modifier) {
-    Box(
+    ExpressiveEmptyState(
+        title = stringResource(R.string.play_a_song),
+        supporting = stringResource(R.string.play_a_song_supporting),
+        iconRes = R.drawable.ic_play,
+        shape = EmptyStateShape.Cookie,
         modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        CircularWavyProgressIndicator()
-    }
+    )
 }
 
 private data class PlayerCallbacks(
@@ -296,16 +291,11 @@ private val PreviewCallbacks =
         onFavourite = {},
     )
 
-/**
- * The top-level screen needs a live `MediaController`, so in previews it renders its empty state.
- * The two layout previews below render the real content with a sample song instead.
- */
 @Composable
 @Preview(showSystemUi = true)
 @PreviewScreenSizes
 @PreviewLightDark
 @PreviewDynamicColors
-@Preview(name = "Compact", widthDp = 192, heightDp = 220)
 private fun Preview() {
     OpenBardTheme {
         MusicPlayer(AppState())
@@ -330,7 +320,6 @@ private fun WidePreview() {
 
 @Composable
 @Preview(name = "Stacked")
-@Preview(name = "Compact", widthDp = 192, heightDp = 220)
 private fun StackedPreview() {
     OpenBardTheme {
         MusicPlayerStacked(

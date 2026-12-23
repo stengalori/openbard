@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         applicationId = "ch.openbard.app"
-        minSdk = 34
+        minSdk = 35
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
@@ -25,10 +25,6 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
-            )
         }
     }
     compileOptions {
@@ -45,7 +41,6 @@ detekt {
     buildUponDefaultConfig = true
     allRules = true
     config.setFrom("$projectDir/detekt.yml")
-    baseline = file("$projectDir/baseline.xml")
 }
 
 kotlin {
@@ -66,7 +61,6 @@ dependencies {
     implementation(libs.androidx.compose.runtime)
     implementation(libs.androidx.media3.session)
     debugImplementation(libs.androidx.ui.tooling)
-    debugImplementation(libs.androidx.ui.test.manifest)
 
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.serialization.json)
@@ -79,14 +73,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.animation)
 
-    implementation(libs.androidx.glance.appwidget)
-    implementation(libs.androidx.glance.material3)
-    implementation(libs.androidx.compose.adaptive)
-    implementation(libs.androidx.compose.adaptive.layout)
-
     implementation(libs.androidx.media3.exoplayer)
-    implementation(libs.androidx.media3.exoplayer.dash)
-    implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.ui.compose)
 
     implementation(libs.bumptech.glide)

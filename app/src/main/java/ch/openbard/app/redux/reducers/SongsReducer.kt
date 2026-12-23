@@ -9,7 +9,7 @@ class SongsReducer : Reducer<AppState> {
     sealed class SongsAction : Action {
         data class UpdateSongs(
             val songs: Map<Long, Song>,
-            val validIds: Set<Long>? = null,
+            val validIds: Set<Long>,
         ) : SongsAction()
 
         data class UpdateLastScan(
@@ -20,19 +20,15 @@ class SongsReducer : Reducer<AppState> {
     override fun reduce(
         action: Action,
         state: AppState,
-    ): AppState {
-        if (action !is SongsAction) return state
-
-        return when (action) {
+    ): AppState =
+        when (action) {
             is SongsAction.UpdateLastScan -> state.copy(lastScannedAt = action.lastScannedAt)
-            is SongsAction.UpdateSongs -> {
-                val merged = state.songs + action.songs
-                val reconciled =
-                    action.validIds?.let { validIds ->
-                        merged.filterKeys { it in validIds }
-                    } ?: merged
-                state.copy(songs = reconciled)
-            }
+            is SongsAction.UpdateSongs ->
+                state.copy(
+                    songs =
+                        (state.songs + action.songs).filterKeys { it in action.validIds },
+                )
+
+            else -> state
         }
-    }
 }

@@ -7,10 +7,6 @@ import ch.smoca.redux.Reducer
 
 class NavigationReducer : Reducer<AppState> {
     sealed class NavigationAction : Action {
-        data class UpdateBackStack(
-            val backStack: List<BackStackEntry>,
-        ) : NavigationAction()
-
         data class PushToBackStack(
             val backStackEntry: BackStackEntry,
         ) : NavigationAction()
@@ -22,25 +18,29 @@ class NavigationReducer : Reducer<AppState> {
         action: Action,
         state: AppState,
     ): AppState {
-        if (action !is NavigationAction) return state
+        val backStack = state.navigation.backStack
 
         return when (action) {
-            is NavigationAction.UpdateBackStack -> {
-                state.copy(navigation = state.navigation.copy(backStack = action.backStack))
-            }
-
-            is NavigationAction.PushToBackStack -> {
-                val backStack = state.navigation.backStack.toMutableList()
-                if (backStack.lastOrNull() != action.backStackEntry) {
-                    backStack.addLast(action.backStackEntry)
+            is NavigationAction.PushToBackStack ->
+                if (backStack.lastOrNull() == action.backStackEntry) {
+                    state
+                } else {
+                    state.copy(
+                        navigation =
+                            state.navigation.copy(backStack = backStack + action.backStackEntry),
+                    )
                 }
-                state.copy(navigation = state.navigation.copy(backStack = backStack))
-            }
-            is NavigationAction.PopBackStack -> {
-                val backStack = state.navigation.backStack.toMutableList()
-                backStack.removeLastOrNull()
-                state.copy(navigation = state.navigation.copy(backStack = backStack))
-            }
+
+            NavigationAction.PopBackStack ->
+                if (backStack.size <= 1) {
+                    state
+                } else {
+                    state.copy(
+                        navigation = state.navigation.copy(backStack = backStack.dropLast(1)),
+                    )
+                }
+
+            else -> state
         }
     }
 }

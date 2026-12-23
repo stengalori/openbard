@@ -14,7 +14,7 @@ class SongsFinderSaga(
     private val context: Context,
 ) : Saga<AppState>() {
     sealed class SongsFinderAction : Action {
-        object Query : SongsFinderAction()
+        data object Query : SongsFinderAction()
     }
 
     private val contentObserver =
@@ -24,6 +24,10 @@ class SongsFinderSaga(
                 dispatch(SongsFinderAction.Query)
             }
         }
+
+    init {
+        MediaStoreQuery.registerObserver(context, contentObserver)
+    }
 
     override suspend fun onAction(
         action: Action,
@@ -35,15 +39,17 @@ class SongsFinderSaga(
         when (action) {
             SongsFinderAction.Query -> {
                 val mediaStoreQuery = MediaStoreQuery(newState.lastScannedAt)
-                mediaStoreQuery.registerObserver(context, contentObserver)
                 val newSongs = mediaStoreQuery.query(context)
                 val validIds = mediaStoreQuery.queryIds(context)
-                dispatch(SongsReducer.SongsAction.UpdateLastScan(System.currentTimeMillis()))
+                if (newSongs == null || validIds == null) return
                 dispatch(
                     SongsReducer.SongsAction.UpdateSongs(
                         songs = newSongs,
                         validIds = validIds,
                     ),
+                )
+                dispatch(
+                    SongsReducer.SongsAction.UpdateLastScan(System.currentTimeMillis()),
                 )
             }
         }
