@@ -55,7 +55,8 @@ fun SongListItem(
         leadingContent = {
             AlbumArt(
                 modifier = Modifier.size(AlbumArtSize),
-                uri = song.artworkUrl,
+                uri = song.sourceUrl,
+                albumId = song.albumId,
                 shape = MaterialTheme.shapes.medium,
                 contentDescription = stringResource(R.string.album_art, song.title),
             )

@@ -1,7 +1,6 @@
 package ch.openbard.app.redux
 
 import androidx.compose.runtime.Immutable
-import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import ch.openbard.app.ui.navigation.BackStackEntry
@@ -38,7 +37,7 @@ data class Song(
     val artist: String,
     val sourceUrl: String,
     val album: String? = null,
-    val artworkUrl: String? = null,
+    val albumId: Long = 0L,
     val duration: Long? = null,
     val genre: String? = null,
     val year: Int? = null,
@@ -56,7 +55,6 @@ fun Map.Entry<Long, Song>.toMediaItem(): MediaItem =
                 .setTitle(value.title)
                 .setArtist(value.artist)
                 .setAlbumTitle(value.album)
-                .setArtworkUri(value.artworkUrl?.toUri())
                 .build(),
         ).build()
 

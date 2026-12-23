@@ -14,6 +14,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,6 +43,7 @@ fun QueueControls(
     onFavourite: (Boolean) -> Unit = {},
 ) {
     val player = LocalMediaPlayer.current
+    val haptics = LocalHapticFeedback.current
     val shuffleState = rememberShuffleButtonState(player)
     val repeatState = rememberRepeatButtonState(player)
     val repeatMode = repeatState.repeatModeState
@@ -71,7 +74,12 @@ fun QueueControls(
     ) {
         toggleableItem(
             checked = shuffleState.shuffleOn,
-            onCheckedChange = onShuffle,
+            onCheckedChange = { checked ->
+                haptics.performHapticFeedback(
+                    if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,
+                )
+                onShuffle(checked)
+            },
             label = shuffleLabel,
             icon = {
                 Icon(
@@ -84,7 +92,16 @@ fun QueueControls(
 
         toggleableItem(
             checked = isRepeatOn,
-            onCheckedChange = { onCycleRepeat() },
+            onCheckedChange = {
+                haptics.performHapticFeedback(
+                    if (repeatMode == Player.REPEAT_MODE_ALL) {
+                        HapticFeedbackType.ToggleOff
+                    } else {
+                        HapticFeedbackType.ToggleOn
+                    },
+                )
+                onCycleRepeat()
+            },
             label = repeatLabel,
             icon = {
                 Icon(
@@ -100,7 +117,12 @@ fun QueueControls(
 
         toggleableItem(
             checked = isFavourite,
-            onCheckedChange = onFavourite,
+            onCheckedChange = { checked ->
+                haptics.performHapticFeedback(
+                    if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,
+                )
+                onFavourite(checked)
+            },
             label = favouriteLabel,
             icon = {
                 Icon(

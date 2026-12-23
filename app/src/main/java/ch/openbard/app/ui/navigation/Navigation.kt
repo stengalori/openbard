@@ -4,6 +4,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -25,6 +27,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,7 +49,9 @@ import ch.openbard.app.ui.screens.Settings
 import ch.openbard.app.ui.screens.toLibraryUiState
 import ch.smoca.redux.Action
 
-private const val SLIDE_DIVISOR = 4
+private const val PARALLAX_DIVISOR = 3
+private const val ENTER_SCALE = 0.94f
+private const val EXIT_SCALE = 0.98f
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -117,8 +122,18 @@ fun AppNavigation(
 
             AnimatedVisibility(
                 visible = song != null && !isPlayerOpen && !isTwoPane,
-                enter = fadeIn(effectsSpec) + expandVertically(animationSpec = sizeSpec),
-                exit = fadeOut(effectsSpec) + shrinkVertically(animationSpec = sizeSpec),
+                enter =
+                    fadeIn(effectsSpec) +
+                        expandVertically(
+                            animationSpec = sizeSpec,
+                            expandFrom = Alignment.Bottom,
+                        ),
+                exit =
+                    fadeOut(effectsSpec) +
+                        shrinkVertically(
+                            animationSpec = sizeSpec,
+                            shrinkTowards = Alignment.Bottom,
+                        ),
             ) {
                 if (song != null) {
                     MiniPlayer(
@@ -153,8 +168,8 @@ private fun Screens(
     onPopBackStack: () -> Unit,
     onRequestPermission: () -> Unit,
 ) {
-    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val offsetSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    val scaleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
     NavDisplay(
         modifier = modifier,
@@ -163,14 +178,20 @@ private fun Screens(
         sceneStrategies = listOf(sceneStrategy),
         transitionSpec = {
             (
-                fadeIn(effectsSpec) +
-                    slideInHorizontally(animationSpec = offsetSpec) { it / SLIDE_DIVISOR }
-            ).togetherWith(fadeOut(effectsSpec))
+                slideInHorizontally(animationSpec = offsetSpec) { it } +
+                    scaleIn(initialScale = ENTER_SCALE, animationSpec = scaleSpec)
+            ).togetherWith(
+                slideOutHorizontally(animationSpec = offsetSpec) { -it / PARALLAX_DIVISOR } +
+                    scaleOut(targetScale = EXIT_SCALE, animationSpec = scaleSpec),
+            )
         },
         popTransitionSpec = {
-            fadeIn(effectsSpec).togetherWith(
-                fadeOut(effectsSpec) +
-                    slideOutHorizontally(animationSpec = offsetSpec) { it / SLIDE_DIVISOR },
+            (
+                slideInHorizontally(animationSpec = offsetSpec) { -it / PARALLAX_DIVISOR } +
+                    scaleIn(initialScale = EXIT_SCALE, animationSpec = scaleSpec)
+            ).togetherWith(
+                slideOutHorizontally(animationSpec = offsetSpec) { it } +
+                    scaleOut(targetScale = ENTER_SCALE, animationSpec = scaleSpec),
             )
         },
         entryProvider =

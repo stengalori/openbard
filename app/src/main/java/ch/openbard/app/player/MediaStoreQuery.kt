@@ -123,8 +123,8 @@ class MediaStoreQuery(
                     sourceUrl = ContentUris.withAppendedId(collection, id).toString(),
                     year = cursor.getInt(yearCol),
                     trackNumber = cursor.getInt(trackCol),
+                    albumId = albumId,
                     genre = genreCol.takeIf { it != -1 }?.let(cursor::getString),
-                    artworkUrl = albumArtUri(albumId).toString(),
                 )
         }
         return songs
@@ -154,9 +154,5 @@ class MediaStoreQuery(
                 observer,
             )
         }
-
-        private val albumArtBaseUri = MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI
-
-        private fun albumArtUri(id: Long): Uri = ContentUris.withAppendedId(albumArtBaseUri, id)
     }
 }

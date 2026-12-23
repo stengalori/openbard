@@ -1,6 +1,5 @@
 package ch.openbard.app.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,13 +20,13 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewDynamicColors
@@ -47,6 +46,7 @@ import ch.openbard.app.ui.adaptive.isCompactWidth
 import ch.openbard.app.ui.adaptive.isExpandedWidth
 import ch.openbard.app.ui.adaptive.toWindowSizeClass
 import ch.openbard.app.ui.composables.AlbumArt
+import ch.openbard.app.ui.composables.BlurredArtworkBackdrop
 import ch.openbard.app.ui.composables.EmptyStateShape
 import ch.openbard.app.ui.composables.ExpressiveEmptyState
 import ch.openbard.app.ui.composables.MediaProgressBar
@@ -57,14 +57,17 @@ import ch.openbard.app.ui.rememberCurrentMediaItemId
 import ch.openbard.app.ui.theme.OpenBardTheme
 import ch.smoca.redux.Action
 
-private val WideLayoutMaxWidth = 1000.dp
-private val ArtMaxSize = 480.dp
-private val ControlsMinWidth = 350.dp
-private val ControlsMaxWidth = 500.dp
+private val WideLayoutMaxWidth = 1100.dp
+private val WideArtMaxSize = 520.dp
+private val ControlsMinWidth = 380.dp
+private val ControlsMaxWidth = 520.dp
 private val ScreenPadding = 16.dp
-private val WidePadding = 24.dp
-private val ContentSpacing = 24.dp
+private val WidePadding = 32.dp
+private val ContentSpacing = 16.dp
 private val CompactSpacing = 12.dp
+private val WideContentSpacing = 24.dp
+private val StickyControlsPadding = 16.dp
+private const val WIDE_TOP_WEIGHT = 1f
 
 @Composable
 fun MusicPlayer(
@@ -101,36 +104,41 @@ fun MusicPlayer(
     val playPauseRequester = remember { FocusRequester() }
     val isTabletop = currentPosture().isTabletop
 
-    BoxWithConstraints(
+    Box(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.surfaceContainerHigh,
-                            MaterialTheme.colorScheme.surface,
-                        ),
-                    ),
-                ).focusGroup()
-                .focusRestorer(fallback = playPauseRequester)
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                .focusGroup()
+                .focusRestorer(fallback = playPauseRequester),
     ) {
-        val sizeClass = DpSize(maxWidth, maxHeight).toWindowSizeClass()
-        val isWide = sizeClass.isExpandedWidth && !isTabletop
-        val isCompact = sizeClass.isCompactWidth || sizeClass.isCompactHeight
+        BlurredArtworkBackdrop(
+            uri = song.sourceUrl,
+            albumId = song.albumId,
+            modifier = Modifier.matchParentSize(),
+        )
 
-        if (isWide) {
-            MusicPlayerWide(song, isFavourite, callbacks, playPauseRequester)
-        } else {
-            MusicPlayerStacked(
-                song = song,
-                isFavourite = isFavourite,
-                callbacks = callbacks,
-                playPauseFocusRequester = playPauseRequester,
-                spacing = if (isCompact) CompactSpacing else ContentSpacing,
-                contentPadding = if (isCompact) CompactSpacing else ScreenPadding,
-            )
+        BoxWithConstraints(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
+        ) {
+            val sizeClass = DpSize(maxWidth, maxHeight).toWindowSizeClass()
+            val isWide = sizeClass.isExpandedWidth && !isTabletop
+            val isCompact = sizeClass.isCompactWidth || sizeClass.isCompactHeight
+
+            if (isWide) {
+                MusicPlayerWide(song, isFavourite, callbacks, playPauseRequester)
+            } else {
+                MusicPlayerStacked(
+                    song = song,
+                    isFavourite = isFavourite,
+                    callbacks = callbacks,
+                    playPauseFocusRequester = playPauseRequester,
+                    spacing = if (isCompact) CompactSpacing else ContentSpacing,
+                    contentPadding = if (isCompact) CompactSpacing else ScreenPadding,
+                )
+            }
         }
     }
 }
@@ -162,10 +170,11 @@ private fun MusicPlayerWide(
                 AlbumArt(
                     modifier =
                         Modifier
-                            .widthIn(max = ArtMaxSize)
+                            .widthIn(max = WideArtMaxSize)
                             .fillMaxWidth()
                             .aspectRatio(1f),
-                    uri = song.artworkUrl,
+                    uri = song.sourceUrl,
+                    albumId = song.albumId,
                     contentDescription = stringResource(R.string.album_art, song.title),
                 )
             }
@@ -176,10 +185,48 @@ private fun MusicPlayerWide(
                 modifier =
                     Modifier
                         .widthIn(min = ControlsMinWidth, max = ControlsMaxWidth)
-                        .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(ContentSpacing),
+                        .fillMaxHeight(),
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                PlayerContent(song, isFavourite, callbacks, playPauseFocusRequester)
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(WIDE_TOP_WEIGHT)
+                            .verticalScroll(rememberScrollState()),
+                    verticalArrangement =
+                        Arrangement.spacedBy(
+                            WideContentSpacing,
+                            Alignment.CenterVertically,
+                        ),
+                ) {
+                    SongInfo(
+                        title = song.title,
+                        artist = song.artist,
+                        titleStyle = MaterialTheme.typography.headlineLargeEmphasized,
+                        artistStyle = MaterialTheme.typography.titleMedium,
+                    )
+                    MediaProgressBar(
+                        modifier = Modifier.fillMaxWidth(),
+                        onSeek = callbacks.onSeek,
+                    )
+                }
+
+                Surface(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = StickyControlsPadding),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
+                    shape = MaterialTheme.shapes.extraLarge,
+                ) {
+                    ControlsContent(
+                        isFavourite = isFavourite,
+                        callbacks = callbacks,
+                        playPauseFocusRequester = playPauseFocusRequester,
+                        spacing = ContentSpacing,
+                        modifier = Modifier.padding(StickyControlsPadding),
+                    )
+                }
             }
         }
     }
@@ -206,29 +253,14 @@ private fun MusicPlayerStacked(
         AlbumArt(
             modifier =
                 Modifier
-                    .widthIn(max = ArtMaxSize)
+                    .widthIn(max = WideArtMaxSize)
                     .fillMaxWidth()
                     .aspectRatio(1f),
-            uri = song.artworkUrl,
+            uri = song.sourceUrl,
+            albumId = song.albumId,
             contentDescription = stringResource(R.string.album_art, song.title),
         )
 
-        PlayerContent(song, isFavourite, callbacks, playPauseFocusRequester)
-    }
-}
-
-@Composable
-private fun PlayerContent(
-    song: Song,
-    isFavourite: Boolean,
-    callbacks: PlayerCallbacks,
-    playPauseFocusRequester: FocusRequester,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(ContentSpacing),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
         SongInfo(song.title, song.artist)
 
         MediaProgressBar(
@@ -236,6 +268,27 @@ private fun PlayerContent(
             onSeek = callbacks.onSeek,
         )
 
+        ControlsContent(
+            isFavourite = isFavourite,
+            callbacks = callbacks,
+            playPauseFocusRequester = playPauseFocusRequester,
+            spacing = ContentSpacing,
+        )
+    }
+}
+
+@Composable
+private fun ControlsContent(
+    isFavourite: Boolean,
+    callbacks: PlayerCallbacks,
+    playPauseFocusRequester: FocusRequester,
+    spacing: Dp,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing),
+    ) {
         PlaybackControls(
             onPlayPause = callbacks.onPlayPause,
             onNext = callbacks.onNext,

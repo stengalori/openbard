@@ -52,7 +52,8 @@ fun SongGridCard(
                     Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f),
-                uri = song.artworkUrl,
+                uri = song.sourceUrl,
+                albumId = song.albumId,
                 shape = MaterialTheme.shapes.large,
                 contentDescription = stringResource(R.string.album_art, song.title),
             )

@@ -128,6 +128,7 @@ fun MediaProgressBar(
                                 val seekMs = (fraction * totalMs).toLong()
                                 isScrubbing = false
                                 pendingSeekMs = seekMs
+                                haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                                 onSeek(seekMs)
                             },
                         ).semantics {
@@ -135,6 +136,7 @@ fun MediaProgressBar(
                             setProgress { target ->
                                 val seekMs = (target.coerceIn(0f, 1f) * totalMs).toLong()
                                 pendingSeekMs = seekMs
+                                haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                                 onSeek(seekMs)
                                 true
                             }

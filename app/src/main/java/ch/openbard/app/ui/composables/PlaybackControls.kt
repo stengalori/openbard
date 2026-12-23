@@ -119,7 +119,10 @@ private fun PlaybackControlsContent(
         }
 
         FilledIconButton(
-            onClick = onPlayPause,
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                onPlayPause()
+            },
             shapes = playPauseShapes,
             modifier =
                 Modifier
