@@ -41,6 +41,8 @@ object ArtworkLoader {
     private val loadScope = CoroutineScope(SupervisorJob() + loadDispatcher)
     private val inFlightMutex = Mutex()
     private val inFlight = mutableMapOf<String, Deferred<ImageBitmap?>>()
+    private val cachedSizesPx =
+        listOf(SMALL_SIZE_PX, MEDIUM_SIZE_PX, LARGE_SIZE_PX, MEDIUM_SIZE_PX * 2)
 
     private val cache =
         object : LruCache<String, ImageBitmap>(maxCacheSizeKb()) {
@@ -71,6 +73,16 @@ object ArtworkLoader {
         if (sourceUri == null) return null
         return cache.get(cacheKey(sourceUri, albumId, normalizeSize(requestSizePx)))
     }
+
+    fun getCachedArtwork(
+        sourceUri: String?,
+        albumId: Long,
+    ): ImageBitmap? =
+        sourceUri?.let { uri ->
+            cachedSizesPx.firstNotNullOfOrNull { sizePx ->
+                cache.get(cacheKey(uri, albumId, sizePx))
+            }
+        }
 
     fun isUnavailable(
         sourceUri: String?,

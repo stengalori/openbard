@@ -78,9 +78,7 @@ fun MediaProgressBar(
     var pendingSeekMs by remember(player) { mutableLongStateOf(NO_PENDING_SEEK) }
 
     LaunchedEffect(pendingSeekMs, clock.currentPositionMs) {
-        if (pendingSeekMs != NO_PENDING_SEEK &&
-            abs(pendingSeekMs - clock.currentPositionMs) <= CLOCK_TICK_INTERVAL_MS
-        ) {
+        if (isPendingSeekSettled(pendingSeekMs, clock.currentPositionMs)) {
             pendingSeekMs = NO_PENDING_SEEK
         }
     }
@@ -90,24 +88,22 @@ fun MediaProgressBar(
         totalTickCount = PROGRESS_TICK_COUNT,
     ) {
         val totalMs = clock.durationMs.coerceAtLeast(0L)
-        val pendingFraction =
-            if (pendingSeekMs != NO_PENDING_SEEK && totalMs > 0L) {
-                (pendingSeekMs.toFloat() / totalMs).coerceIn(0f, 1f)
-            } else {
-                null
-            }
+        val pendingFraction = pendingSeekFraction(pendingSeekMs, totalMs)
         val shownFraction =
-            when {
-                isScrubbing -> scrubFraction
-                pendingFraction != null -> pendingFraction
-                else -> currentPositionProgress
-            }
+            resolveShownFraction(
+                isScrubbing = isScrubbing,
+                scrubFraction = scrubFraction,
+                pendingFraction = pendingFraction,
+                currentPositionProgress = currentPositionProgress,
+            )
         val elapsedMs =
-            when {
-                isScrubbing -> (scrubFraction * totalMs).toLong()
-                pendingSeekMs != NO_PENDING_SEEK -> pendingSeekMs
-                else -> clock.currentPositionMs
-            }
+            resolveElapsedMs(
+                isScrubbing = isScrubbing,
+                scrubFraction = scrubFraction,
+                pendingSeekMs = pendingSeekMs,
+                totalMs = totalMs,
+                currentPositionMs = clock.currentPositionMs,
+            )
         val restingWavelength = WavyProgressIndicatorDefaults.LinearDeterminateWavelength
 
         Column(modifier = modifier.fillMaxWidth()) {
@@ -125,7 +121,10 @@ fun MediaProgressBar(
                             },
                             onScrub = {
                                 if (scrubFraction != it) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                                    haptics.performHapticFeedback(
+                                        hapticFeedbackType =
+                                            HapticFeedbackType.SegmentFrequentTick,
+                                    )
                                 }
                                 scrubFraction = it
                             },
@@ -249,6 +248,48 @@ private fun fractionAt(
     x: Float,
     width: Int,
 ): Float = if (width > 0) (x / width).coerceIn(0f, 1f) else 0f
+
+private fun isPendingSeekSettled(
+    pendingSeekMs: Long,
+    currentPositionMs: Long,
+): Boolean =
+    pendingSeekMs != NO_PENDING_SEEK &&
+        abs(pendingSeekMs - currentPositionMs) <= CLOCK_TICK_INTERVAL_MS
+
+private fun pendingSeekFraction(
+    pendingSeekMs: Long,
+    totalMs: Long,
+): Float? =
+    if (pendingSeekMs != NO_PENDING_SEEK && totalMs > 0L) {
+        (pendingSeekMs.toFloat() / totalMs).coerceIn(0f, 1f)
+    } else {
+        null
+    }
+
+private fun resolveShownFraction(
+    isScrubbing: Boolean,
+    scrubFraction: Float,
+    pendingFraction: Float?,
+    currentPositionProgress: Float,
+): Float =
+    when {
+        isScrubbing -> scrubFraction
+        pendingFraction != null -> pendingFraction
+        else -> currentPositionProgress
+    }
+
+private fun resolveElapsedMs(
+    isScrubbing: Boolean,
+    scrubFraction: Float,
+    pendingSeekMs: Long,
+    totalMs: Long,
+    currentPositionMs: Long,
+): Long =
+    when {
+        isScrubbing -> (scrubFraction * totalMs).toLong()
+        pendingSeekMs != NO_PENDING_SEEK -> pendingSeekMs
+        else -> currentPositionMs
+    }
 
 @Composable
 @Preview

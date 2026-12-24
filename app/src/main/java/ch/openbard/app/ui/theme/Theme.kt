@@ -2,6 +2,7 @@ package ch.openbard.app.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -27,10 +28,13 @@ private val OpenBardShapes =
     )
 
 @Composable
-fun OpenBardTheme(content: @Composable () -> Unit) {
+fun OpenBardTheme(
+    colorScheme: ColorScheme? = null,
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
-    val colorScheme =
-        if (isSystemInDarkTheme()) {
+    val resolvedColorScheme =
+        colorScheme ?: if (isSystemInDarkTheme()) {
             dynamicDarkColorScheme(context)
         } else {
             dynamicLightColorScheme(context)
@@ -40,7 +44,7 @@ fun OpenBardTheme(content: @Composable () -> Unit) {
         LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
     ) {
         MaterialExpressiveTheme(
-            colorScheme = colorScheme,
+            colorScheme = resolvedColorScheme,
             motionScheme = MotionScheme.expressive(),
             shapes = OpenBardShapes,
             typography = Typography,

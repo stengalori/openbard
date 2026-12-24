@@ -40,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -49,6 +50,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import ch.openbard.app.redux.AppState
+import ch.openbard.app.redux.Song
 import ch.openbard.app.redux.reducers.NavigationReducer
 import ch.openbard.app.redux.sagas.PlayerSaga
 import ch.openbard.app.ui.adaptive.currentWindowSizeClass
@@ -63,6 +65,8 @@ import ch.openbard.app.ui.screens.Home
 import ch.openbard.app.ui.screens.MusicPlayer
 import ch.openbard.app.ui.screens.Settings
 import ch.openbard.app.ui.screens.toLibraryUiState
+import ch.openbard.app.ui.theme.ArtworkTheme
+import ch.openbard.app.ui.theme.prefetchArtworkSeed
 import ch.smoca.redux.Action
 
 private const val PARALLAX_DIVISOR = 3
@@ -101,6 +105,12 @@ fun AppNavigation(
         if (song == null) {
             showPlayerSheet = false
         }
+    }
+
+    val appContext = LocalContext.current.applicationContext
+    LaunchedEffect(song?.sourceUrl, song?.albumId) {
+        val currentSong = song ?: return@LaunchedEffect
+        prefetchArtworkSeed(appContext, currentSong.sourceUrl, currentSong.albumId)
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -179,22 +189,12 @@ fun AppNavigation(
         }
 
         if (showPlayerSheet && !isTwoPane && song != null) {
-            val sheetState =
-                rememberBottomSheetState(
-                    initialValue = SheetValue.Hidden,
-                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-                )
-            ModalBottomSheet(
-                onDismissRequest = { showPlayerSheet = false },
-                sheetState = sheetState,
-                sheetMaxWidth = Dp.Infinity,
-                dragHandle = null,
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-            ) {
-                PlayerPane(state, dispatch)
-            }
+            PlayerSheet(
+                song = song,
+                state = state,
+                dispatch = dispatch,
+                onDismiss = { showPlayerSheet = false },
+            )
         }
     }
 }
@@ -319,8 +319,51 @@ private fun Screens(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlayerSheet(
+    song: Song,
+    state: AppState,
+    dispatch: (Action) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        sheetMaxWidth = Dp.Infinity,
+        dragHandle = null,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+    ) {
+        ArtworkTheme(uri = song.sourceUrl, albumId = song.albumId) {
+            PlayerSurface(state, dispatch)
+        }
+    }
+}
+
 @Composable
 private fun PlayerPane(
+    state: AppState,
+    dispatch: (Action) -> Unit,
+) {
+    val songId = rememberCurrentMediaItemId()
+    val song = songId?.let { state.songs[it] }
+    ArtworkTheme(
+        uri = song?.sourceUrl,
+        albumId = song?.albumId ?: 0L,
+    ) {
+        PlayerSurface(state, dispatch)
+    }
+}
+
+@Composable
+private fun PlayerSurface(
     state: AppState,
     dispatch: (Action) -> Unit,
 ) {

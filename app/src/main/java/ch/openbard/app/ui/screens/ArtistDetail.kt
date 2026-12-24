@@ -16,18 +16,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,9 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewDynamicColors
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import ch.openbard.app.R
 import ch.openbard.app.redux.Song
@@ -52,6 +45,7 @@ import ch.openbard.app.ui.artists.toArtists
 import ch.openbard.app.ui.composables.AlbumArt
 import ch.openbard.app.ui.composables.ArtistArtwork
 import ch.openbard.app.ui.composables.ArtistSongRow
+import ch.openbard.app.ui.theme.ArtworkTheme
 import ch.openbard.app.ui.theme.OpenBardTheme
 
 private const val HEADER_ARTWORK_REQUEST_SIZE_PX = 512
@@ -71,6 +65,31 @@ private val BackButtonPadding = 4.dp
 
 @Composable
 fun ArtistDetail(
+    artist: Artist,
+    onBack: () -> Unit,
+    onPlayAll: () -> Unit,
+    onPlayAlbum: (songIds: List<Long>, startSongId: Long) -> Unit,
+    modifier: Modifier = Modifier,
+    showBackButton: Boolean = true,
+) {
+    val artwork = artist.artwork?.song
+    ArtworkTheme(
+        uri = artwork?.sourceUrl,
+        albumId = artwork?.albumId ?: 0L,
+    ) {
+        ArtistDetailContent(
+            artist = artist,
+            onBack = onBack,
+            onPlayAll = onPlayAll,
+            onPlayAlbum = onPlayAlbum,
+            modifier = modifier,
+            showBackButton = showBackButton,
+        )
+    }
+}
+
+@Composable
+private fun ArtistDetailContent(
     artist: Artist,
     onBack: () -> Unit,
     onPlayAll: () -> Unit,
@@ -171,26 +190,29 @@ private fun ArtistHeader(
         Spacer(Modifier.height(HeaderSpacing))
 
         FilledIconButton(
-            modifier = Modifier
-                .align(Alignment.End)
-                .padding(end = ContentSpacing)
-                .size(
-                    IconButtonDefaults.largeContainerSize(
-                        widthOption = IconButtonDefaults.IconButtonWidthOption.Uniform,
+            modifier =
+                Modifier
+                    .align(Alignment.End)
+                    .padding(end = ContentSpacing)
+                    .size(
+                        IconButtonDefaults.largeContainerSize(
+                            widthOption = IconButtonDefaults.IconButtonWidthOption.Uniform,
+                        ),
                     ),
+            shapes =
+                IconButtonShapes(
+                    shape = IconButtonDefaults.largeRoundShape,
+                    pressedShape = IconButtonDefaults.largeSelectedRoundShape,
                 ),
-            shapes = IconButtonShapes(
-                shape = IconButtonDefaults.largeRoundShape,
-                pressedShape = IconButtonDefaults.largeSelectedRoundShape,
-            ),
             onClick = onPlayAll,
         ) {
             Icon(
-                modifier = Modifier.size(
-                    IconButtonDefaults.smallContainerSize(
-                        widthOption = IconButtonDefaults.IconButtonWidthOption.Uniform,
+                modifier =
+                    Modifier.size(
+                        IconButtonDefaults.smallContainerSize(
+                            widthOption = IconButtonDefaults.IconButtonWidthOption.Uniform,
+                        ),
                     ),
-                ),
                 painter = painterResource(R.drawable.ic_play),
                 contentDescription = stringResource(R.string.play_all),
             )
