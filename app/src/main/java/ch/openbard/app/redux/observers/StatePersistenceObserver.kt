@@ -10,25 +10,28 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.concurrent.Executors
 
 class StatePersistenceObserver(
     private val file: File,
 ) : StateObserver<AppState>() {
     override fun onStateChanged(state: AppState) {
-        try {
-            val json = json.encodeToString(AppState.serializer(), state)
-            val tempFile = File(file.parentFile, "${file.name}.tmp")
-            tempFile.writeText(json)
-            Files.move(
-                tempFile.toPath(),
-                file.toPath(),
-                StandardCopyOption.ATOMIC_MOVE,
-                StandardCopyOption.REPLACE_EXISTING,
-            )
-        } catch (e: IOException) {
-            Log.e(TAG, "Could not write state file", e)
-        } catch (e: SerializationException) {
-            Log.e(TAG, "Could not serialize state", e)
+        executor.execute {
+            try {
+                val json = json.encodeToString(AppState.serializer(), state)
+                val tempFile = File(file.parentFile, "${file.name}.tmp")
+                tempFile.writeText(json)
+                Files.move(
+                    tempFile.toPath(),
+                    file.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
+            } catch (e: IOException) {
+                Log.e(TAG, "Could not write state file", e)
+            } catch (e: SerializationException) {
+                Log.e(TAG, "Could not serialize state", e)
+            }
         }
     }
 
@@ -44,6 +47,8 @@ class StatePersistenceObserver(
         val favourites: Set<Long>,
         val lastScannedAt: Long,
     )
+
+    private val executor = Executors.newSingleThreadExecutor()
 
     companion object {
         private const val TAG = "StatePersistence"

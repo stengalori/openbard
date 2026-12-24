@@ -26,6 +26,7 @@ import ch.openbard.app.ui.theme.OpenBardTheme
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
 
+private const val ARTWORK_SIZE_PX = 384
 private val CardPadding = 12.dp
 private val CardSpacing = 12.dp
 private val MetaSpacing = 4.dp
@@ -54,6 +55,7 @@ fun SongGridCard(
                         .aspectRatio(1f),
                 uri = song.sourceUrl,
                 albumId = song.albumId,
+                requestSizePx = ARTWORK_SIZE_PX,
                 shape = MaterialTheme.shapes.large,
                 contentDescription = stringResource(R.string.album_art, song.title),
             )

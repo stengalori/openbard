@@ -6,21 +6,41 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.CancellationSignal
 import android.provider.MediaStore
 import android.util.LruCache
 import android.util.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.coroutines.coroutineContext
 
+@OptIn(ExperimentalCoroutinesApi::class)
 object ArtworkLoader {
     private const val CACHE_DIVISOR = 8
     private const val NO_ALBUM_ID = 0L
     private const val MIN_REQUEST_SIZE_PX = 1
     private const val BYTES_PER_PIXEL = 4
     private const val BYTES_PER_KB = 1024
-    private const val SAMPLE_STEP = 2
+    private const val MAX_PARALLEL_LOADS = 4
+    private const val UNAVAILABLE_CACHE_SIZE = 2048
+    private const val SMALL_SIZE_PX = 128
+    private const val MEDIUM_SIZE_PX = 256
+    private const val LARGE_SIZE_PX = 384
+
+    private val loadDispatcher = Dispatchers.IO.limitedParallelism(MAX_PARALLEL_LOADS)
+    private val loadScope = CoroutineScope(SupervisorJob() + loadDispatcher)
+    private val inFlightMutex = Mutex()
+    private val inFlight = mutableMapOf<String, Deferred<ImageBitmap?>>()
 
     private val cache =
         object : LruCache<String, ImageBitmap>(maxCacheSizeKb()) {
@@ -30,43 +50,137 @@ object ArtworkLoader {
             ): Int = (value.width * value.height * BYTES_PER_PIXEL) / BYTES_PER_KB
         }
 
+    private val unavailableCache =
+        object : LruCache<String, Unit>(UNAVAILABLE_CACHE_SIZE) {}
+
+    fun normalizeSize(requestSizePx: Int): Int {
+        val size = requestSizePx.coerceAtLeast(MIN_REQUEST_SIZE_PX)
+        return when {
+            size <= SMALL_SIZE_PX -> SMALL_SIZE_PX
+            size <= MEDIUM_SIZE_PX -> MEDIUM_SIZE_PX
+            size <= LARGE_SIZE_PX -> LARGE_SIZE_PX
+            else -> MEDIUM_SIZE_PX * 2
+        }
+    }
+
+    fun getCached(
+        sourceUri: String?,
+        albumId: Long,
+        requestSizePx: Int,
+    ): ImageBitmap? {
+        if (sourceUri == null) return null
+        return cache.get(cacheKey(sourceUri, albumId, normalizeSize(requestSizePx)))
+    }
+
+    fun isUnavailable(
+        sourceUri: String?,
+        albumId: Long,
+        requestSizePx: Int,
+    ): Boolean {
+        if (sourceUri == null) return true
+        return unavailableCache.get(cacheKey(sourceUri, albumId, normalizeSize(requestSizePx))) !=
+            null
+    }
+
     suspend fun load(
         context: Context,
         sourceUri: String?,
         albumId: Long,
         requestSizePx: Int,
-    ): ImageBitmap? =
-        withContext(Dispatchers.IO) {
-            if (sourceUri == null) return@withContext null
-            val sizePx = requestSizePx.coerceAtLeast(MIN_REQUEST_SIZE_PX)
-            val cacheKey =
-                "${albumId.takeIf { it != NO_ALBUM_ID } ?: sourceUri}:$sizePx"
-            cache.get(cacheKey)?.let { return@withContext it }
-
-            val resolver = context.contentResolver
-            val bitmap =
-                loadThumbnail(resolver, sourceUri, sizePx)
-                    ?: loadLegacy(resolver, albumId, sizePx)
-                    ?: return@withContext null
-            val image = bitmap.asImageBitmap()
-            cache.put(cacheKey, image)
-            image
+    ): ImageBitmap? {
+        if (sourceUri == null) return null
+        val sizePx = normalizeSize(requestSizePx)
+        val key = cacheKey(sourceUri, albumId, sizePx)
+        var bitmap = cache.get(key)
+        if (bitmap == null && unavailableCache.get(key) == null) {
+            bitmap = loadOrJoin(context.applicationContext, sourceUri, albumId, sizePx, key)
+            if (bitmap == null) {
+                unavailableCache.put(key, Unit)
+            } else {
+                cache.put(key, bitmap)
+                unavailableCache.remove(key)
+            }
         }
+        return bitmap
+    }
+
+    private suspend fun loadOrJoin(
+        context: Context,
+        sourceUri: String,
+        albumId: Long,
+        sizePx: Int,
+        key: String,
+    ): ImageBitmap? {
+        val deferred =
+            inFlightMutex.withLock {
+                inFlight[key]
+                    ?: loadScope
+                        .async {
+                            loadBitmap(context, sourceUri, albumId, sizePx)
+                        }.also { newDeferred ->
+                            inFlight[key] = newDeferred
+                            newDeferred.invokeOnCompletion {
+                                loadScope.async { inFlightMutex.withLock { inFlight.remove(key) } }
+                            }
+                        }
+            }
+        return deferred.await()
+    }
+
+    private suspend fun loadBitmap(
+        context: Context,
+        sourceUri: String,
+        albumId: Long,
+        sizePx: Int,
+    ): ImageBitmap? {
+        coroutineContext.ensureActive()
+        val resolver = context.contentResolver
+        val signal = CancellationSignal()
+        val completionHandle =
+            coroutineContext.job.invokeOnCompletion { cause ->
+                if (cause != null) signal.cancel()
+            }
+        try {
+            val bitmap =
+                loadThumbnail(resolver, sourceUri, sizePx, signal)
+                    ?: LegacyArtworkDecoder.decode(resolver, albumId, sizePx)
+            return bitmap?.asImageBitmap()
+        } finally {
+            completionHandle?.dispose()
+        }
+    }
 
     private fun loadThumbnail(
         resolver: ContentResolver,
         sourceUri: String,
         sizePx: Int,
+        signal: CancellationSignal,
     ): Bitmap? =
         runCatching {
             resolver.loadThumbnail(
                 Uri.parse(sourceUri),
                 Size(sizePx, sizePx),
-                null,
+                signal,
             )
         }.getOrNull()
 
-    private fun loadLegacy(
+    private fun cacheKey(
+        sourceUri: String,
+        albumId: Long,
+        sizePx: Int,
+    ): String = "${albumId.takeIf { it != NO_ALBUM_ID } ?: sourceUri}:$sizePx"
+
+    private fun maxCacheSizeKb(): Int {
+        val maxMemoryKb = Runtime.getRuntime().maxMemory() / BYTES_PER_KB
+        return (maxMemoryKb / CACHE_DIVISOR).toInt()
+    }
+}
+
+private object LegacyArtworkDecoder {
+    private const val NO_ALBUM_ID = 0L
+    private const val SAMPLE_STEP = 2
+
+    fun decode(
         resolver: ContentResolver,
         albumId: Long,
         sizePx: Int,
@@ -103,10 +217,5 @@ object ArtworkLoader {
             sampledHeight /= SAMPLE_STEP
         }
         return sampleSize
-    }
-
-    private fun maxCacheSizeKb(): Int {
-        val maxMemoryKb = Runtime.getRuntime().maxMemory() / BYTES_PER_KB
-        return (maxMemoryKb / CACHE_DIVISOR).toInt()
     }
 }

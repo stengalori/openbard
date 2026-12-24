@@ -36,7 +36,7 @@ fun SongList(
     songs: Map<Long, Song>,
     onItemClick: (Long) -> Unit = {},
 ) {
-    val entries = songs.entries.toList()
+    val entries = remember(songs) { songs.entries.toList() }
     val firstItemRequester = remember { FocusRequester() }
 
     BoxWithConstraints(modifier) {

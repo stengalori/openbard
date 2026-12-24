@@ -68,6 +68,7 @@ private val CompactSpacing = 12.dp
 private val WideContentSpacing = 24.dp
 private val StickyControlsPadding = 16.dp
 private const val WIDE_TOP_WEIGHT = 1f
+private const val PLAYER_ARTWORK_SIZE_PX = 512
 
 @Composable
 fun MusicPlayer(
@@ -175,6 +176,7 @@ private fun MusicPlayerWide(
                             .aspectRatio(1f),
                     uri = song.sourceUrl,
                     albumId = song.albumId,
+                    requestSizePx = PLAYER_ARTWORK_SIZE_PX,
                     contentDescription = stringResource(R.string.album_art, song.title),
                 )
             }
@@ -258,6 +260,7 @@ private fun MusicPlayerStacked(
                     .aspectRatio(1f),
             uri = song.sourceUrl,
             albumId = song.albumId,
+            requestSizePx = PLAYER_ARTWORK_SIZE_PX,
             contentDescription = stringResource(R.string.album_art, song.title),
         )
 

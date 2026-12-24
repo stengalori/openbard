@@ -27,8 +27,8 @@ import androidx.compose.ui.unit.dp
 
 private const val BACKDROP_IMAGE_SIZE_PX = 96
 private const val BACKDROP_OVERSCAN = 1.15f
-private const val SCRIM_TOP_ALPHA = 0.4f
-private const val SCRIM_BOTTOM_ALPHA = 0.85f
+private const val SCRIM_TOP_ALPHA = 0.45f
+private const val SCRIM_BOTTOM_ALPHA = 0.9f
 
 private val BackdropSourceSize = 64.dp
 private val BackdropBlurRadius = 12.dp

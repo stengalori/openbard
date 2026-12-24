@@ -27,6 +27,7 @@ import kotlin.time.toDuration
 
 private val ItemContentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
 private val AlbumArtSize = 56.dp
+private const val ARTWORK_SIZE_PX = 128
 
 @Composable
 fun SongListItem(
@@ -57,6 +58,7 @@ fun SongListItem(
                 modifier = Modifier.size(AlbumArtSize),
                 uri = song.sourceUrl,
                 albumId = song.albumId,
+                requestSizePx = ARTWORK_SIZE_PX,
                 shape = MaterialTheme.shapes.medium,
                 contentDescription = stringResource(R.string.album_art, song.title),
             )

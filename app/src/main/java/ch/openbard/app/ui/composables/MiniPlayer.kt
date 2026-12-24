@@ -74,6 +74,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.min
 
 private const val PROGRESS_TICK_COUNT = 200
+private const val ARTWORK_SIZE_PX = 128
 private const val NO_OFFSET = 0f
 private const val DISMISS_DURATION_MS = 180
 private const val DISMISS_HEIGHT_FRACTION = 0.35f
@@ -235,6 +236,7 @@ private fun MiniPlayerContent(
                 modifier = Modifier.size(ArtworkSize),
                 uri = song.sourceUrl,
                 albumId = song.albumId,
+                requestSizePx = ARTWORK_SIZE_PX,
                 shape = MaterialTheme.shapes.small,
                 contentDescription = stringResource(R.string.album_art, song.title),
             )
