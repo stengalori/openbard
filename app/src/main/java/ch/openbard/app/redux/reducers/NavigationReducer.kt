@@ -7,8 +7,8 @@ import ch.smoca.redux.Reducer
 
 class NavigationReducer : Reducer<AppState> {
     sealed class NavigationAction : Action {
-        data class PushToBackStack(
-            val backStackEntry: BackStackEntry,
+        data class SelectDestination(
+            val destination: BackStackEntry,
         ) : NavigationAction()
 
         data object PopBackStack : NavigationAction()
@@ -21,15 +21,21 @@ class NavigationReducer : Reducer<AppState> {
         val backStack = state.navigation.backStack
 
         return when (action) {
-            is NavigationAction.PushToBackStack ->
-                if (backStack.lastOrNull() == action.backStackEntry) {
+            is NavigationAction.SelectDestination -> {
+                val destinationStack =
+                    when (action.destination) {
+                        BackStackEntry.Home -> listOf(BackStackEntry.Home)
+                        BackStackEntry.Settings ->
+                            listOf(BackStackEntry.Home, BackStackEntry.Settings)
+                    }
+                if (backStack == destinationStack) {
                     state
                 } else {
                     state.copy(
-                        navigation =
-                            state.navigation.copy(backStack = backStack + action.backStackEntry),
+                        navigation = state.navigation.copy(backStack = destinationStack),
                     )
                 }
+            }
 
             NavigationAction.PopBackStack ->
                 if (backStack.size <= 1) {

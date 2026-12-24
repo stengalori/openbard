@@ -10,11 +10,15 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -25,12 +29,19 @@ import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.navigation3.runtime.entryProvider
@@ -53,7 +64,7 @@ private const val PARALLAX_DIVISOR = 3
 private const val ENTER_SCALE = 0.94f
 private const val EXIT_SCALE = 0.98f
 
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AppNavigation(
     state: AppState,
@@ -63,7 +74,7 @@ fun AppNavigation(
 ) {
     val songId = rememberCurrentMediaItemId()
     val song = songId?.let { state.songs[it] }
-    val isPlayerOpen = state.navigation.currentBackStackEntry == BackStackEntry.Player
+    var showPlayerSheet by rememberSaveable { mutableStateOf(false) }
     val isTwoPane = currentWindowSizeClass().isExpandedWidth
     val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val sizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
@@ -80,79 +91,99 @@ fun AppNavigation(
             )
         }
 
-    NavigationSuiteScaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface,
-        navigationItems = {
-            NavigationSuiteItems.entries.forEach { suiteItem ->
-                NavigationSuiteItem(
-                    selected = suiteItem.backStackEntry == state.navigation.currentBackStackEntry,
-                    onClick = {
-                        dispatch(
-                            NavigationReducer.NavigationAction.PushToBackStack(
-                                backStackEntry = suiteItem.backStackEntry,
-                            ),
-                        )
-                    },
-                    icon = {
-                        Icon(
-                            painter = painterResource(suiteItem.icon),
-                            contentDescription = null,
-                        )
-                    },
-                    label = { Text(stringResource(suiteItem.labelRes)) },
-                )
-            }
-        },
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Screens(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                state = state,
-                dispatch = dispatch,
-                sceneStrategy = sceneStrategy,
-                onPopBackStack = {
-                    dispatch(NavigationReducer.NavigationAction.PopBackStack)
-                },
-                onRequestPermission = onRequestPermission,
-            )
+    LaunchedEffect(song) {
+        if (song == null) {
+            showPlayerSheet = false
+        }
+    }
 
-            AnimatedVisibility(
-                visible = song != null && !isPlayerOpen && !isTwoPane,
-                enter =
-                    fadeIn(effectsSpec) +
-                        expandVertically(
-                            animationSpec = sizeSpec,
-                            expandFrom = Alignment.Bottom,
-                        ),
-                exit =
-                    fadeOut(effectsSpec) +
-                        shrinkVertically(
-                            animationSpec = sizeSpec,
-                            shrinkTowards = Alignment.Bottom,
-                        ),
-            ) {
-                if (song != null) {
-                    MiniPlayer(
-                        song = song,
-                        onPlayPause = {
-                            dispatch(PlayerSaga.PlayerAction.TogglePlayPause)
-                        },
+    Box(modifier = modifier.fillMaxSize()) {
+        NavigationSuiteScaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.surface,
+            navigationItems = {
+                NavigationSuiteItems.entries.forEach { suiteItem ->
+                    NavigationSuiteItem(
+                        selected =
+                            suiteItem.backStackEntry == state.navigation.currentBackStackEntry,
                         onClick = {
                             dispatch(
-                                NavigationReducer.NavigationAction.PushToBackStack(
-                                    backStackEntry = BackStackEntry.Player,
+                                NavigationReducer.NavigationAction.SelectDestination(
+                                    destination = suiteItem.backStackEntry,
                                 ),
                             )
                         },
-                        onDismiss = {
-                            dispatch(PlayerSaga.PlayerAction.Stop)
+                        icon = {
+                            Icon(
+                                painter = painterResource(suiteItem.icon),
+                                contentDescription = null,
+                            )
                         },
+                        label = { Text(stringResource(suiteItem.labelRes)) },
                     )
                 }
+            },
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Screens(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    state = state,
+                    dispatch = dispatch,
+                    sceneStrategy = sceneStrategy,
+                    onPopBackStack = {
+                        dispatch(NavigationReducer.NavigationAction.PopBackStack)
+                    },
+                    onRequestPermission = onRequestPermission,
+                )
+
+                AnimatedVisibility(
+                    visible = song != null && !isTwoPane,
+                    enter =
+                        fadeIn(effectsSpec) +
+                            expandVertically(
+                                animationSpec = sizeSpec,
+                                expandFrom = Alignment.Bottom,
+                            ),
+                    exit =
+                        fadeOut(effectsSpec) +
+                            shrinkVertically(
+                                animationSpec = sizeSpec,
+                                shrinkTowards = Alignment.Bottom,
+                            ),
+                ) {
+                    if (song != null) {
+                        MiniPlayer(
+                            song = song,
+                            onPlayPause = {
+                                dispatch(PlayerSaga.PlayerAction.TogglePlayPause)
+                            },
+                            onClick = {
+                                showPlayerSheet = true
+                            },
+                            onDismiss = {
+                                dispatch(PlayerSaga.PlayerAction.Stop)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
+        if (showPlayerSheet && !isTwoPane && song != null) {
+            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            ModalBottomSheet(
+                onDismissRequest = { showPlayerSheet = false },
+                sheetState = sheetState,
+                sheetMaxWidth = Dp.Infinity,
+                dragHandle = null,
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+            ) {
+                PlayerPane(state, dispatch)
             }
         }
     }
@@ -209,11 +240,6 @@ private fun Screens(
                         },
                         onRequestPermission = onRequestPermission,
                     )
-                }
-                entry<BackStackEntry.Player>(
-                    metadata = ListDetailSceneStrategy.detailPane(),
-                ) {
-                    PlayerPane(state, dispatch)
                 }
                 entry<BackStackEntry.Settings> {
                     Settings()

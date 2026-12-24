@@ -19,8 +19,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -69,6 +70,10 @@ private val WideContentSpacing = 24.dp
 private val StickyControlsPadding = 16.dp
 private const val WIDE_TOP_WEIGHT = 1f
 private const val PLAYER_ARTWORK_SIZE_PX = 512
+private val MaxControlsCardWidth = 560.dp
+private val CardPadding = 20.dp
+private val CardSpacing = 20.dp
+private val CardElevation = 2.dp
 
 @Composable
 fun MusicPlayer(
@@ -207,28 +212,17 @@ private fun MusicPlayerWide(
                         titleStyle = MaterialTheme.typography.headlineLargeEmphasized,
                         artistStyle = MaterialTheme.typography.titleMedium,
                     )
-                    MediaProgressBar(
-                        modifier = Modifier.fillMaxWidth(),
-                        onSeek = callbacks.onSeek,
-                    )
                 }
 
-                Surface(
+                PlayerControlsCard(
+                    isFavourite = isFavourite,
+                    callbacks = callbacks,
+                    playPauseFocusRequester = playPauseFocusRequester,
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .padding(top = StickyControlsPadding),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                    shape = MaterialTheme.shapes.extraLarge,
-                ) {
-                    ControlsContent(
-                        isFavourite = isFavourite,
-                        callbacks = callbacks,
-                        playPauseFocusRequester = playPauseFocusRequester,
-                        spacing = ContentSpacing,
-                        modifier = Modifier.padding(StickyControlsPadding),
-                    )
-                }
+                )
             }
         }
     }
@@ -266,45 +260,62 @@ private fun MusicPlayerStacked(
 
         SongInfo(song.title, song.artist)
 
-        MediaProgressBar(
-            modifier = Modifier.fillMaxWidth(),
-            onSeek = callbacks.onSeek,
-        )
-
-        ControlsContent(
+        PlayerControlsCard(
             isFavourite = isFavourite,
             callbacks = callbacks,
             playPauseFocusRequester = playPauseFocusRequester,
-            spacing = ContentSpacing,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = MaxControlsCardWidth),
         )
     }
 }
 
 @Composable
-private fun ControlsContent(
+private fun PlayerControlsCard(
     isFavourite: Boolean,
     callbacks: PlayerCallbacks,
     playPauseFocusRequester: FocusRequester,
-    spacing: Dp,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(spacing),
+    Card(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.extraLarge,
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        elevation = CardDefaults.cardElevation(defaultElevation = CardElevation),
     ) {
-        PlaybackControls(
-            onPlayPause = callbacks.onPlayPause,
-            onNext = callbacks.onNext,
-            onPrevious = callbacks.onPrevious,
-            playPauseFocusRequester = playPauseFocusRequester,
-        )
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(CardPadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(CardSpacing),
+        ) {
+            MediaProgressBar(
+                modifier = Modifier.fillMaxWidth(),
+                onSeek = callbacks.onSeek,
+            )
 
-        QueueControls(
-            isFavourite = isFavourite,
-            onShuffle = callbacks.onShuffle,
-            onCycleRepeat = callbacks.onCycleRepeat,
-            onFavourite = callbacks.onFavourite,
-        )
+            PlaybackControls(
+                onPlayPause = callbacks.onPlayPause,
+                onNext = callbacks.onNext,
+                onPrevious = callbacks.onPrevious,
+                playPauseFocusRequester = playPauseFocusRequester,
+            )
+
+            QueueControls(
+                isFavourite = isFavourite,
+                onShuffle = callbacks.onShuffle,
+                onCycleRepeat = callbacks.onCycleRepeat,
+                onFavourite = callbacks.onFavourite,
+            )
+        }
     }
 }
 
