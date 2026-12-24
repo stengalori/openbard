@@ -3,7 +3,6 @@ package ch.openbard.app.redux.sagas
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -13,9 +12,9 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import ch.openbard.app.player.PlaybackPreferences
 import ch.openbard.app.player.PlaybackService
+import ch.openbard.app.player.QueueEditor
+import ch.openbard.app.player.QueueLoader
 import ch.openbard.app.redux.AppState
-import ch.openbard.app.redux.Song
-import ch.openbard.app.redux.toMediaItem
 import ch.smoca.redux.Action
 import ch.smoca.redux.sagas.Saga
 import com.google.common.util.concurrent.MoreExecutors
@@ -55,12 +54,31 @@ class PlayerSaga(
 
         data object CycleRepeatMode : PlayerAction()
 
+        data class MoveQueueItem(
+            val fromIndex: Int,
+            val toIndex: Int,
+        ) : PlayerAction()
+
+        data class SetShuffleOrder(
+            val order: List<Int>,
+        ) : PlayerAction()
+
+        data class RemoveQueueItem(
+            val playlistIndex: Int,
+        ) : PlayerAction()
+
+        data class PlayQueueItem(
+            val playlistIndex: Int,
+        ) : PlayerAction()
+
         data object Stop : PlayerAction()
 
         data object Release : PlayerAction()
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val queueEditor = QueueEditor()
+    private val queueLoader = QueueLoader(queueEditor)
     private var controller: MediaController? = null
     private val mutablePlayer = MutableStateFlow<Player?>(null)
 
@@ -95,10 +113,30 @@ class PlayerSaga(
         oldState: AppState,
         newState: AppState,
     ) {
+        val queueCommand = action.toQueueCommand(queueEditor)
+        if (queueCommand != null) {
+            withController(queueCommand)
+            return
+        }
+
         when (action) {
             is PlayerAction.PlaySongs ->
-                playSongs(action.songIds, action.startSongId, newState.songs)
-            is PlayerAction.PlayAllSongs -> playAllSongs(action.songIds, newState.songs)
+                withController { controller ->
+                    queueLoader.playSongs(
+                        controller = controller,
+                        songIds = action.songIds,
+                        startSongId = action.startSongId,
+                        songs = newState.songs,
+                    )
+                }
+            is PlayerAction.PlayAllSongs ->
+                withController { controller ->
+                    queueLoader.playAllSongs(
+                        controller = controller,
+                        songIds = action.songIds,
+                        songs = newState.songs,
+                    )
+                }
             PlayerAction.TogglePlayPause ->
                 withController { controller ->
                     if (controller.isPlaying) controller.pause() else controller.play()
@@ -123,83 +161,6 @@ class PlayerSaga(
             PlayerAction.Release -> release()
             else -> Unit
         }
-    }
-
-    private fun playSongs(
-        songIds: List<Long>,
-        startSongId: Long,
-        songs: Map<Long, Song>,
-    ) {
-        val queue = resolveQueue(songIds, songs)
-        val startIndex = queue.indexOfFirst { (id, _) -> id == startSongId }
-        if (startIndex < 0) return
-
-        withController { controller ->
-            val shuffleOrder =
-                if (controller.shuffleModeEnabled) {
-                    shuffleOrderStartingWith(queue.size, startIndex)
-                } else {
-                    null
-                }
-            replaceQueue(controller, queue, startIndex, shuffleOrder)
-        }
-    }
-
-    private fun playAllSongs(
-        songIds: List<Long>,
-        songs: Map<Long, Song>,
-    ) {
-        val queue = resolveQueue(songIds, songs)
-        if (queue.isEmpty()) return
-
-        withController { controller ->
-            if (controller.shuffleModeEnabled) {
-                val shuffleOrder = queue.indices.shuffled()
-                replaceQueue(
-                    controller = controller,
-                    queue = queue,
-                    startIndex = shuffleOrder.first(),
-                    shuffleOrder = shuffleOrder.toIntArray(),
-                )
-            } else {
-                replaceQueue(controller, queue, startIndex = 0, shuffleOrder = null)
-            }
-        }
-    }
-
-    private fun resolveQueue(
-        songIds: List<Long>,
-        songs: Map<Long, Song>,
-    ): List<Pair<Long, Song>> = songIds.mapNotNull { id -> songs[id]?.let { song -> id to song } }
-
-    private fun shuffleOrderStartingWith(
-        size: Int,
-        startIndex: Int,
-    ): IntArray {
-        val remaining = (0 until size).filter { it != startIndex }.shuffled()
-        return (listOf(startIndex) + remaining).toIntArray()
-    }
-
-    private fun replaceQueue(
-        controller: MediaController,
-        queue: List<Pair<Long, Song>>,
-        startIndex: Int,
-        shuffleOrder: IntArray?,
-    ) {
-        controller.setMediaItems(
-            queue.map { (id, song) -> song.toMediaItem(id) },
-            startIndex,
-            0,
-        )
-        if (shuffleOrder != null) {
-            val args =
-                Bundle().apply {
-                    putIntArray(PlaybackService.EXTRA_SHUFFLE_ORDER, shuffleOrder)
-                }
-            controller.sendCustomCommand(PlaybackService.SET_SHUFFLE_ORDER_COMMAND, args)
-        }
-        controller.prepare()
-        controller.play()
     }
 
     private fun nextRepeatMode(current: Int): Int =

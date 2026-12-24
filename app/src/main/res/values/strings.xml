@@ -14,6 +14,10 @@
     <string name="back">Back</string>
     <string name="play">Play</string>
     <string name="play_all">Play all</string>
+    <string name="queue">Queue</string>
+    <string name="now_playing">Now playing</string>
+    <string name="queue_empty_title">Queue is empty</string>
+    <string name="queue_empty_supporting">Songs you choose to play will appear here.</string>
     <string name="play_song">Play %1$s</string>
     <string name="open_player">Open player</string>
     <string name="dismiss_player">Stop playback and dismiss</string>
@@ -45,4 +49,5 @@
     <string name="allow_access">Allow access</string>
     <string name="settings_title">Settings</string>
     <string name="settings_supporting">Playback, library and appearance options will show up here.</string>
+    <string name="queue_drag_to_reorder">Drag to reorder the queue item</string>
 </resources>

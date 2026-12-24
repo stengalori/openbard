@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,13 +22,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewDynamicColors
@@ -74,11 +79,15 @@ private val MaxControlsCardWidth = 560.dp
 private val CardPadding = 20.dp
 private val CardSpacing = 20.dp
 private val CardElevation = 2.dp
+private val QueueButtonIconSpacing = 8.dp
+private val QueueButtonHorizontalPadding = 20.dp
+private val QueueButtonVerticalPadding = 12.dp
 
 @Composable
 fun MusicPlayer(
     state: AppState,
     dispatch: (Action) -> Unit = {},
+    onOpenQueue: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val songId = rememberCurrentMediaItemId()
@@ -98,6 +107,7 @@ fun MusicPlayer(
             onPrevious = { dispatch(PlayerSaga.PlayerAction.SeekToPrevious) },
             onShuffle = { dispatch(PlayerSaga.PlayerAction.SetShuffleMode(it)) },
             onCycleRepeat = { dispatch(PlayerSaga.PlayerAction.CycleRepeatMode) },
+            onOpenQueue = onOpenQueue,
             onFavourite = { isFavouriteNow ->
                 if (isFavouriteNow) {
                     dispatch(FavouritesReducer.FavouritesAction.AddToFavourites(songId))
@@ -214,15 +224,24 @@ private fun MusicPlayerWide(
                     )
                 }
 
-                PlayerControlsCard(
-                    isFavourite = isFavourite,
-                    callbacks = callbacks,
-                    playPauseFocusRequester = playPauseFocusRequester,
+                Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .padding(top = StickyControlsPadding),
-                )
+                    verticalArrangement = Arrangement.spacedBy(CompactSpacing),
+                ) {
+                    PlayerControlsCard(
+                        isFavourite = isFavourite,
+                        callbacks = callbacks,
+                        playPauseFocusRequester = playPauseFocusRequester,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    QueueActionButton(
+                        onClick = callbacks.onOpenQueue,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
     }
@@ -268,6 +287,41 @@ private fun MusicPlayerStacked(
                 Modifier
                     .fillMaxWidth()
                     .widthIn(max = MaxControlsCardWidth),
+        )
+
+        QueueActionButton(
+            onClick = callbacks.onOpenQueue,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = MaxControlsCardWidth),
+        )
+    }
+}
+
+@Composable
+private fun QueueActionButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        contentPadding =
+            PaddingValues(
+                horizontal = QueueButtonHorizontalPadding,
+                vertical = QueueButtonVerticalPadding,
+            ),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_queue_music),
+            contentDescription = null,
+        )
+        Spacer(Modifier.width(QueueButtonIconSpacing))
+        Text(
+            text = stringResource(R.string.queue),
+            style = MaterialTheme.typography.titleSmallEmphasized,
         )
     }
 }
@@ -337,6 +391,7 @@ private data class PlayerCallbacks(
     val onPrevious: () -> Unit,
     val onShuffle: (Boolean) -> Unit,
     val onCycleRepeat: () -> Unit,
+    val onOpenQueue: () -> Unit,
     val onFavourite: (Boolean) -> Unit,
 )
 
@@ -355,6 +410,7 @@ private val PreviewCallbacks =
         onPrevious = {},
         onShuffle = {},
         onCycleRepeat = {},
+        onOpenQueue = {},
         onFavourite = {},
     )
 

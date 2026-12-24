@@ -63,6 +63,7 @@ import ch.openbard.app.ui.screens.Artists
 import ch.openbard.app.ui.screens.ArtistsPlaceholder
 import ch.openbard.app.ui.screens.Home
 import ch.openbard.app.ui.screens.MusicPlayer
+import ch.openbard.app.ui.screens.QueueScreen
 import ch.openbard.app.ui.screens.Settings
 import ch.openbard.app.ui.screens.toLibraryUiState
 import ch.openbard.app.ui.theme.ArtworkTheme
@@ -84,6 +85,7 @@ fun AppNavigation(
     val songId = rememberCurrentMediaItemId()
     val song = songId?.let { state.songs[it] }
     var showPlayerSheet by rememberSaveable { mutableStateOf(false) }
+    var showQueue by rememberSaveable { mutableStateOf(false) }
     val isTwoPane = currentWindowSizeClass().isExpandedWidth
     val selectedDestination = state.navigation.backStack.lastOrNull { it.isTopLevel }
     val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
@@ -104,6 +106,7 @@ fun AppNavigation(
     LaunchedEffect(song) {
         if (song == null) {
             showPlayerSheet = false
+            showQueue = false
         }
     }
 
@@ -148,6 +151,9 @@ fun AppNavigation(
                     state = state,
                     dispatch = dispatch,
                     isTwoPane = isTwoPane,
+                    showQueue = showQueue,
+                    onOpenQueue = { showQueue = true },
+                    onCloseQueue = { showQueue = false },
                     sceneStrategy = sceneStrategy,
                     onPopBackStack = {
                         dispatch(NavigationReducer.NavigationAction.PopBackStack)
@@ -177,6 +183,7 @@ fun AppNavigation(
                                 dispatch(PlayerSaga.PlayerAction.TogglePlayPause)
                             },
                             onClick = {
+                                showQueue = false
                                 showPlayerSheet = true
                             },
                             onDismiss = {
@@ -193,7 +200,13 @@ fun AppNavigation(
                 song = song,
                 state = state,
                 dispatch = dispatch,
-                onDismiss = { showPlayerSheet = false },
+                showQueue = showQueue,
+                onOpenQueue = { showQueue = true },
+                onCloseQueue = { showQueue = false },
+                onDismiss = {
+                    showQueue = false
+                    showPlayerSheet = false
+                },
             )
         }
     }
@@ -206,6 +219,9 @@ private fun Screens(
     state: AppState,
     dispatch: (Action) -> Unit,
     isTwoPane: Boolean,
+    showQueue: Boolean,
+    onOpenQueue: () -> Unit,
+    onCloseQueue: () -> Unit,
     sceneStrategy: SceneStrategy<BackStackEntry>,
     onPopBackStack: () -> Unit,
     onRequestPermission: () -> Unit,
@@ -245,7 +261,15 @@ private fun Screens(
                     metadata =
                         ListDetailSceneStrategy.listPane(
                             sceneKey = BackStackEntry.Home,
-                            detailPlaceholder = { PlayerPane(state, dispatch) },
+                            detailPlaceholder = {
+                                PlayerPane(
+                                    state = state,
+                                    dispatch = dispatch,
+                                    showQueue = showQueue,
+                                    onOpenQueue = onOpenQueue,
+                                    onCloseQueue = onCloseQueue,
+                                )
+                            },
                         ),
                 ) {
                     Home(
@@ -325,6 +349,9 @@ private fun PlayerSheet(
     song: Song,
     state: AppState,
     dispatch: (Action) -> Unit,
+    showQueue: Boolean,
+    onOpenQueue: () -> Unit,
+    onCloseQueue: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState =
@@ -342,7 +369,11 @@ private fun PlayerSheet(
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         ArtworkTheme(uri = song.sourceUrl, albumId = song.albumId) {
-            PlayerSurface(state, dispatch)
+            if (showQueue) {
+                QueueSurface(state, dispatch, onBack = onCloseQueue)
+            } else {
+                PlayerSurface(state, dispatch, onOpenQueue)
+            }
         }
     }
 }
@@ -351,6 +382,9 @@ private fun PlayerSheet(
 private fun PlayerPane(
     state: AppState,
     dispatch: (Action) -> Unit,
+    showQueue: Boolean,
+    onOpenQueue: () -> Unit,
+    onCloseQueue: () -> Unit,
 ) {
     val songId = rememberCurrentMediaItemId()
     val song = songId?.let { state.songs[it] }
@@ -358,7 +392,11 @@ private fun PlayerPane(
         uri = song?.sourceUrl,
         albumId = song?.albumId ?: 0L,
     ) {
-        PlayerSurface(state, dispatch)
+        if (showQueue) {
+            QueueSurface(state, dispatch, onBack = onCloseQueue)
+        } else {
+            PlayerSurface(state, dispatch, onOpenQueue)
+        }
     }
 }
 
@@ -366,6 +404,7 @@ private fun PlayerPane(
 private fun PlayerSurface(
     state: AppState,
     dispatch: (Action) -> Unit,
+    onOpenQueue: () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -374,6 +413,36 @@ private fun PlayerSurface(
         MusicPlayer(
             state = state,
             dispatch = dispatch,
+            onOpenQueue = onOpenQueue,
+        )
+    }
+}
+
+@Composable
+private fun QueueSurface(
+    state: AppState,
+    dispatch: (Action) -> Unit,
+    onBack: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        QueueScreen(
+            songs = state.songs,
+            onBack = onBack,
+            onMoveItem = { fromIndex, toIndex ->
+                dispatch(PlayerSaga.PlayerAction.MoveQueueItem(fromIndex, toIndex))
+            },
+            onSetShuffleOrder = { order ->
+                dispatch(PlayerSaga.PlayerAction.SetShuffleOrder(order))
+            },
+            onRemoveItem = { playlistIndex ->
+                dispatch(PlayerSaga.PlayerAction.RemoveQueueItem(playlistIndex))
+            },
+            onPlayItem = { playlistIndex ->
+                dispatch(PlayerSaga.PlayerAction.PlayQueueItem(playlistIndex))
+            },
         )
     }
 }

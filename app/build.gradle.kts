@@ -76,5 +76,7 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui.compose)
 
+    implementation(libs.sh.calvin.reorderable)
+
     implementation(libs.smoca.redux)
 }
