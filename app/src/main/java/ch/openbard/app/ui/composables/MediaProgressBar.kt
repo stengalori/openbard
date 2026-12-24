@@ -123,12 +123,17 @@ fun MediaProgressBar(
                                 pendingSeekMs = NO_PENDING_SEEK
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             },
-                            onScrub = { scrubFraction = it },
+                            onScrub = {
+                                if (scrubFraction != it) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                                }
+                                scrubFraction = it
+                            },
                             onScrubEnd = { fraction ->
                                 val seekMs = (fraction * totalMs).toLong()
                                 isScrubbing = false
                                 pendingSeekMs = seekMs
-                                haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                                 onSeek(seekMs)
                             },
                         ).semantics {
@@ -136,7 +141,7 @@ fun MediaProgressBar(
                             setProgress { target ->
                                 val seekMs = (target.coerceIn(0f, 1f) * totalMs).toLong()
                                 pendingSeekMs = seekMs
-                                haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                                 onSeek(seekMs)
                                 true
                             }
@@ -252,7 +257,6 @@ private fun fractionAt(
 private fun Preview() {
     OpenBardTheme {
         Column {
-            MediaProgressBar()
             MediaProgressBar()
         }
     }
