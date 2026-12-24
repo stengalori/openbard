@@ -10,7 +10,10 @@
     <string name="add_favourite">Add to favourite</string>
     <string name="remove_favourite">Remove from favourite</string>
     <string name="home">Home</string>
+    <string name="artists">Artists</string>
+    <string name="back">Back</string>
     <string name="play">Play</string>
+    <string name="play_all">Play all</string>
     <string name="play_song">Play %1$s</string>
     <string name="open_player">Open player</string>
     <string name="dismiss_player">Stop playback and dismiss</string>
@@ -21,6 +24,19 @@
     <string name="favourite">Favourite</string>
     <string name="seek">Seek</string>
     <string name="album_art">Album art for %1$s</string>
+    <string name="artist_art">Artwork for %1$s</string>
+    <string name="unknown_artist">Unknown artist</string>
+    <string name="unknown_album">Unknown album</string>
+    <string name="select_artist_title">Select an artist</string>
+    <string name="select_artist_supporting">Choose an artist to see their albums and songs.</string>
+    <plurals name="song_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+    <plurals name="artist_song_count">
+        <item quantity="one">%1$d song by this artist</item>
+        <item quantity="other">%1$d songs by this artist</item>
+    </plurals>
     <string name="no_songs_title">No songs yet</string>
     <string name="no_songs_supporting">Add music to this device and it will show up here automatically.</string>
     <string name="library_scanning">Scanning your library…</string>

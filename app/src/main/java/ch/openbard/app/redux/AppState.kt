@@ -44,17 +44,17 @@ data class Song(
     val trackNumber: Int? = null,
 )
 
-fun Map.Entry<Long, Song>.toMediaItem(): MediaItem =
+fun Song.toMediaItem(id: Long): MediaItem =
     MediaItem
         .Builder()
-        .setUri(value.sourceUrl)
-        .setMediaId(key.toString())
+        .setUri(sourceUrl)
+        .setMediaId(id.toString())
         .setMediaMetadata(
             MediaMetadata
                 .Builder()
-                .setTitle(value.title)
-                .setArtist(value.artist)
-                .setAlbumTitle(value.album)
+                .setTitle(title)
+                .setArtist(artist)
+                .setAlbumTitle(album)
                 .build(),
         ).build()
 

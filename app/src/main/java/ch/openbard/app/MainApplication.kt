@@ -2,6 +2,7 @@ package ch.openbard.app
 
 import android.app.Application
 import android.util.Log
+import ch.openbard.app.player.PlaybackPreferences
 import ch.openbard.app.redux.AppState
 import ch.openbard.app.redux.middlewares.LoggerMiddleware
 import ch.openbard.app.redux.observers.StatePersistenceObserver
@@ -21,7 +22,7 @@ class MainApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        playerSaga = PlayerSaga(this)
+        playerSaga = PlayerSaga(this, PlaybackPreferences(this))
         store =
             Store(
                 initialState = loadState(),

@@ -19,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -29,7 +30,7 @@ import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,8 +53,12 @@ import ch.openbard.app.redux.reducers.NavigationReducer
 import ch.openbard.app.redux.sagas.PlayerSaga
 import ch.openbard.app.ui.adaptive.currentWindowSizeClass
 import ch.openbard.app.ui.adaptive.isExpandedWidth
+import ch.openbard.app.ui.artists.toArtists
 import ch.openbard.app.ui.composables.MiniPlayer
 import ch.openbard.app.ui.rememberCurrentMediaItemId
+import ch.openbard.app.ui.screens.ArtistDetail
+import ch.openbard.app.ui.screens.Artists
+import ch.openbard.app.ui.screens.ArtistsPlaceholder
 import ch.openbard.app.ui.screens.Home
 import ch.openbard.app.ui.screens.MusicPlayer
 import ch.openbard.app.ui.screens.Settings
@@ -76,6 +81,7 @@ fun AppNavigation(
     val song = songId?.let { state.songs[it] }
     var showPlayerSheet by rememberSaveable { mutableStateOf(false) }
     val isTwoPane = currentWindowSizeClass().isExpandedWidth
+    val selectedDestination = state.navigation.backStack.lastOrNull { it.isTopLevel }
     val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val sizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
@@ -83,7 +89,7 @@ fun AppNavigation(
         remember(adaptiveInfo) {
             ListDetailSceneStrategy<BackStackEntry>(
                 shouldHandleSinglePaneLayout = false,
-                backNavigationBehavior = BackNavigationBehavior.PopUntilScaffoldValueChange,
+                backNavigationBehavior = BackNavigationBehavior.PopLatest,
                 directive = calculatePaneScaffoldDirective(adaptiveInfo),
                 adaptStrategies = ListDetailPaneScaffoldDefaults.adaptStrategies(),
                 paneExpansionDragHandle = null,
@@ -104,8 +110,7 @@ fun AppNavigation(
             navigationItems = {
                 NavigationSuiteItems.entries.forEach { suiteItem ->
                     NavigationSuiteItem(
-                        selected =
-                            suiteItem.backStackEntry == state.navigation.currentBackStackEntry,
+                        selected = suiteItem.backStackEntry == selectedDestination,
                         onClick = {
                             dispatch(
                                 NavigationReducer.NavigationAction.SelectDestination(
@@ -132,6 +137,7 @@ fun AppNavigation(
                             .fillMaxWidth(),
                     state = state,
                     dispatch = dispatch,
+                    isTwoPane = isTwoPane,
                     sceneStrategy = sceneStrategy,
                     onPopBackStack = {
                         dispatch(NavigationReducer.NavigationAction.PopBackStack)
@@ -173,7 +179,11 @@ fun AppNavigation(
         }
 
         if (showPlayerSheet && !isTwoPane && song != null) {
-            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            val sheetState =
+                rememberBottomSheetState(
+                    initialValue = SheetValue.Hidden,
+                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                )
             ModalBottomSheet(
                 onDismissRequest = { showPlayerSheet = false },
                 sheetState = sheetState,
@@ -195,12 +205,16 @@ private fun Screens(
     modifier: Modifier = Modifier,
     state: AppState,
     dispatch: (Action) -> Unit,
+    isTwoPane: Boolean,
     sceneStrategy: SceneStrategy<BackStackEntry>,
     onPopBackStack: () -> Unit,
     onRequestPermission: () -> Unit,
 ) {
     val offsetSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val scaleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val libraryUiState = state.toLibraryUiState()
+    val librarySongIds = state.songs.keys.toList()
+    val artists = remember(state.songs) { state.songs.toArtists() }
 
     NavDisplay(
         modifier = modifier,
@@ -230,16 +244,73 @@ private fun Screens(
                 entry<BackStackEntry.Home>(
                     metadata =
                         ListDetailSceneStrategy.listPane(
+                            sceneKey = BackStackEntry.Home,
                             detailPlaceholder = { PlayerPane(state, dispatch) },
                         ),
                 ) {
                     Home(
-                        uiState = state.toLibraryUiState(),
+                        uiState = libraryUiState,
                         navigate = { songId ->
-                            dispatch(PlayerSaga.PlayerAction.PlaySong(songId))
+                            dispatch(
+                                PlayerSaga.PlayerAction.PlaySongs(
+                                    songIds = librarySongIds,
+                                    startSongId = songId,
+                                ),
+                            )
                         },
                         onRequestPermission = onRequestPermission,
                     )
+                }
+                entry<BackStackEntry.Artists>(
+                    metadata =
+                        ListDetailSceneStrategy.listPane(
+                            sceneKey = BackStackEntry.Artists,
+                            detailPlaceholder = { ArtistsPlaceholder() },
+                        ),
+                ) {
+                    Artists(
+                        uiState = libraryUiState,
+                        artists = artists,
+                        onArtistClick = { artist ->
+                            dispatch(NavigationReducer.NavigationAction.OpenArtist(artist))
+                        },
+                        onRequestPermission = onRequestPermission,
+                    )
+                }
+                entry<BackStackEntry.ArtistDetail>(
+                    metadata =
+                        ListDetailSceneStrategy.detailPane(
+                            sceneKey = BackStackEntry.Artists,
+                        ),
+                ) { entry ->
+                    val artist = artists.firstOrNull { it.key == entry.artist }
+                    if (artist == null) {
+                        LaunchedEffect(entry.artist) {
+                            onPopBackStack()
+                        }
+                        ArtistsPlaceholder()
+                    } else {
+                        ArtistDetail(
+                            artist = artist,
+                            onBack = onPopBackStack,
+                            onPlayAll = {
+                                dispatch(
+                                    PlayerSaga.PlayerAction.PlayAllSongs(
+                                        songIds = artist.ownSongIds,
+                                    ),
+                                )
+                            },
+                            onPlayAlbum = { songIds, startSongId ->
+                                dispatch(
+                                    PlayerSaga.PlayerAction.PlaySongs(
+                                        songIds = songIds,
+                                        startSongId = startSongId,
+                                    ),
+                                )
+                            },
+                            showBackButton = !isTwoPane,
+                        )
+                    }
                 }
                 entry<BackStackEntry.Settings> {
                     Settings()

@@ -12,5 +12,6 @@ enum class NavigationSuiteItems(
     val backStackEntry: BackStackEntry,
 ) {
     HOME(R.string.home, R.drawable.ic_home, BackStackEntry.Home),
+    ARTISTS(R.string.artists, R.drawable.ic_artists, BackStackEntry.Artists),
     SETTINGS(R.string.settings, R.drawable.ic_settings, BackStackEntry.Settings),
 }
