@@ -20,7 +20,6 @@ import ch.openbard.app.redux.AppState
 import ch.openbard.app.redux.reducers.PermissionsReducer
 import ch.openbard.app.redux.sagas.SongsFinderSaga
 import ch.openbard.app.ui.LocalMediaPlayer
-import ch.openbard.app.ui.LocalShuffleEnabled
 import ch.openbard.app.ui.navigation.AppNavigation
 import ch.openbard.app.ui.theme.OpenBardTheme
 import ch.smoca.redux.Store
@@ -49,7 +48,6 @@ class MainActivity : ComponentActivity() {
         setContent {
             val state by store.stateObservable.collectAsState()
             val mediaPlayer by application.playerSaga.player.collectAsState()
-            val shuffleEnabled by application.playerSaga.shuffleEnabled.collectAsState()
 
             LaunchedEffect(state.permissions.canReadMediaAudio) {
                 if (state.permissions.canReadMediaAudio) {
@@ -64,10 +62,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.surface,
                 ) {
-                    CompositionLocalProvider(
-                        LocalMediaPlayer provides mediaPlayer,
-                        LocalShuffleEnabled provides shuffleEnabled,
-                    ) {
+                    CompositionLocalProvider(LocalMediaPlayer provides mediaPlayer) {
                         AppNavigation(
                             state = state,
                             dispatch = store::dispatch,

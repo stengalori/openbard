@@ -25,9 +25,9 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.rememberRepeatButtonState
+import androidx.media3.ui.compose.state.rememberShuffleButtonState
 import ch.openbard.app.R
 import ch.openbard.app.ui.LocalMediaPlayer
-import ch.openbard.app.ui.LocalShuffleEnabled
 import ch.openbard.app.ui.theme.OpenBardTheme
 
 private const val PREVIEW_SPACING = 16
@@ -44,7 +44,7 @@ fun QueueControls(
 ) {
     val player = LocalMediaPlayer.current
     val haptics = LocalHapticFeedback.current
-    val shuffleOn = LocalShuffleEnabled.current
+    val shuffleState = rememberShuffleButtonState(player)
     val repeatState = rememberRepeatButtonState(player)
     val repeatMode = repeatState.repeatModeState
     val isRepeatOne = repeatMode == Player.REPEAT_MODE_ONE
@@ -73,7 +73,7 @@ fun QueueControls(
         },
     ) {
         toggleableItem(
-            checked = shuffleOn,
+            checked = shuffleState.shuffleOn,
             onCheckedChange = { checked ->
                 haptics.performHapticFeedback(
                     if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,

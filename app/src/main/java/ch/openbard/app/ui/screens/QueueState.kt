@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import ch.openbard.app.player.activeQueueOrder
 import ch.openbard.app.redux.Song
 
 @Immutable
@@ -88,10 +89,12 @@ internal fun rememberQueueSnapshot(player: Player?): QueueSnapshot {
 private fun Player?.toQueueSnapshot(): QueueSnapshot {
     if (this == null) return QueueSnapshot.Empty
 
+    val order = activeQueueOrder()
     val mediaItems = List(mediaItemCount) { getMediaItemAt(it) }
     val entryIds = buildEntryIds(mediaItems)
     val entries =
-        mediaItems.mapIndexed { index, mediaItem ->
+        order.mapNotNull { index ->
+            val mediaItem = mediaItems.getOrNull(index) ?: return@mapNotNull null
             mediaItem.toQueueEntry(index, entryIds[index])
         }
     return QueueSnapshot(

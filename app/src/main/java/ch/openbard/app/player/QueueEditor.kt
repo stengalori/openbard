@@ -1,16 +1,43 @@
 package ch.openbard.app.player
 
+import android.os.Bundle
 import androidx.media3.session.MediaController
 
 internal class QueueEditor {
-    fun move(
+    fun reorder(
+        controller: MediaController,
+        fromIndex: Int,
+        toIndex: Int,
+    ) {
+        if (controller.shuffleModeEnabled) {
+            sendShuffleMove(controller, fromIndex, toIndex)
+        } else {
+            move(controller, fromIndex, toIndex)
+        }
+    }
+
+    private fun sendShuffleMove(
+        controller: MediaController,
+        fromIndex: Int,
+        toIndex: Int,
+    ) {
+        val args =
+            Bundle().apply {
+                putInt(PlaybackService.EXTRA_FROM_INDEX, fromIndex)
+                putInt(PlaybackService.EXTRA_TO_INDEX, toIndex)
+            }
+        controller.sendCustomCommand(PlaybackService.REORDER_SHUFFLE_ORDER_COMMAND, args)
+    }
+
+    private fun move(
         controller: MediaController,
         fromIndex: Int,
         toIndex: Int,
     ) {
         val count = controller.mediaItemCount
         val canMove =
-            fromIndex in 0 until count &&
+            !controller.shuffleModeEnabled &&
+                fromIndex in 0 until count &&
                 toIndex in 0 until count &&
                 fromIndex != controller.currentMediaItemIndex &&
                 fromIndex != toIndex
@@ -39,13 +66,5 @@ internal class QueueEditor {
         if (canRemove) {
             controller.removeMediaItems(playlistIndex, playlistIndex + 1)
         }
-    }
-
-    fun currentMediaId(
-        controller: MediaController,
-        index: Int,
-    ): String? {
-        if (index !in 0 until controller.mediaItemCount) return null
-        return controller.getMediaItemAt(index).mediaId
     }
 }

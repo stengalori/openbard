@@ -7,8 +7,7 @@ import ch.openbard.app.redux.toMediaItem
 
 internal data class PreparedQueue(
     val mediaItems: List<MediaItem>,
-    val startIndex: Int,
-    val originalQueueIds: List<String>,
+    val startIndex: Int = 0,
 )
 
 internal class QueueLoader {
@@ -16,54 +15,43 @@ internal class QueueLoader {
         songIds: List<Long>,
         startSongId: Long,
         songs: Map<Long, Song>,
-        shuffleEnabled: Boolean,
     ): PreparedQueue? {
         val queue = resolveQueue(songIds, songs)
         val startIndex = queue.indexOfFirst { (id, _) -> id == startSongId }
         if (startIndex < 0) return null
-
-        val originalQueueIds = queue.map { (id, _) -> id.toString() }
-        return if (shuffleEnabled) {
-            val selected = queue[startIndex]
-            val remaining = queue.filterIndexed { index, _ -> index != startIndex }.shuffled()
-            PreparedQueue(
-                mediaItems = (listOf(selected) + remaining).toMediaItems(),
-                startIndex = 0,
-                originalQueueIds = originalQueueIds,
-            )
-        } else {
-            PreparedQueue(
-                mediaItems = queue.toMediaItems(),
-                startIndex = startIndex,
-                originalQueueIds = originalQueueIds,
-            )
-        }
+        return PreparedQueue(
+            mediaItems = queue.toMediaItems(),
+            startIndex = startIndex,
+        )
     }
 
     fun preparePlayAll(
         songIds: List<Long>,
         songs: Map<Long, Song>,
-        shuffleEnabled: Boolean,
     ): PreparedQueue? {
         val queue = resolveQueue(songIds, songs)
         if (queue.isEmpty()) return null
-
-        val originalQueueIds = queue.map { (id, _) -> id.toString() }
-        val activeQueue = if (shuffleEnabled) queue.shuffled() else queue
-        return PreparedQueue(
-            mediaItems = activeQueue.toMediaItems(),
-            startIndex = 0,
-            originalQueueIds = originalQueueIds,
-        )
+        return PreparedQueue(mediaItems = queue.toMediaItems())
     }
 
-    fun play(
+    fun playSongs(
         controller: MediaController,
         prepared: PreparedQueue,
     ) {
-        controller.setMediaItems(prepared.mediaItems, prepared.startIndex, 0)
-        controller.prepare()
-        controller.play()
+        replaceQueue(controller, prepared.mediaItems, prepared.startIndex)
+    }
+
+    fun playAllSongs(
+        controller: MediaController,
+        prepared: PreparedQueue,
+    ) {
+        val startIndex =
+            if (controller.shuffleModeEnabled) {
+                prepared.mediaItems.indices.random()
+            } else {
+                0
+            }
+        replaceQueue(controller, prepared.mediaItems, startIndex)
     }
 
     private fun resolveQueue(
@@ -77,5 +65,15 @@ internal class QueueLoader {
             mediaItems += song.toMediaItem(id)
         }
         return mediaItems
+    }
+
+    private fun replaceQueue(
+        controller: MediaController,
+        mediaItems: List<MediaItem>,
+        startIndex: Int,
+    ) {
+        controller.setMediaItems(mediaItems, startIndex, 0)
+        controller.prepare()
+        controller.play()
     }
 }
