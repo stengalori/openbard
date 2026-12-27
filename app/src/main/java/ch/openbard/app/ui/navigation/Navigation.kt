@@ -235,7 +235,6 @@ private fun Screens(
     val offsetSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val scaleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val libraryUiState = state.toLibraryUiState()
-    val librarySongIds = state.songs.keys.toList()
     val artists = remember(state.songs) { state.songs.toArtists() }
     val unknownArtistLabel = stringResource(R.string.unknown_artist)
     val searchIndex =
@@ -290,10 +289,10 @@ private fun Screens(
                     Songs(
                         uiState = libraryUiState,
                         songSearchIndex = searchIndex?.songs,
-                        navigate = { songId ->
+                        onPlaySong = { songId, queueSongIds ->
                             dispatch(
                                 PlayerSaga.PlayerAction.PlaySongs(
-                                    songIds = librarySongIds,
+                                    songIds = queueSongIds,
                                     startSongId = songId,
                                 ),
                             )

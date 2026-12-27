@@ -17,25 +17,27 @@ import ch.openbard.app.ui.composables.SearchNoResults
 import ch.openbard.app.ui.composables.SongList
 import ch.openbard.app.ui.composables.rememberLibrarySearchState
 import ch.openbard.app.ui.search.buildSongSearchIndex
+import ch.openbard.app.ui.songs.sortedByTitle
 import ch.openbard.app.ui.theme.OpenBardTheme
 
 @Composable
 fun Songs(
     uiState: LibraryUiState,
     songSearchIndex: SearchIndex<Long>? = null,
-    navigate: (Long) -> Unit = {},
+    onPlaySong: (Long, List<Long>) -> Unit = { _, _ -> },
     onRequestPermission: () -> Unit = {},
 ) {
     LibraryContent(
         uiState = uiState,
         onRequestPermission = onRequestPermission,
     ) { songs ->
+        val sortedSongs = remember(songs) { songs.sortedByTitle() }
         val searchState = rememberLibrarySearchState()
         val query = searchState.query
-        val filteredSongs =
-            remember(songs, songSearchIndex, query) {
+        val visibleSongs =
+            remember(sortedSongs, songSearchIndex, query) {
                 if (songSearchIndex == null || query.isBlank()) {
-                    songs
+                    sortedSongs
                 } else {
                     buildMap {
                         songSearchIndex.search(query).forEach { songId ->
@@ -45,9 +47,10 @@ fun Songs(
                 }
             }
         val showNoResults =
-            songSearchIndex != null && query.isNotBlank() && filteredSongs.isEmpty()
+            songSearchIndex != null && query.isNotBlank() && visibleSongs.isEmpty()
         val noResultsSupporting =
             stringResource(R.string.search_no_results_songs_supporting)
+        val queueSongIds = visibleSongs.keys.toList()
 
         LibrarySearchLayout(
             searchState = searchState,
@@ -62,8 +65,8 @@ fun Songs(
                 } else {
                     SongList(
                         modifier = Modifier.fillMaxSize(),
-                        songs = filteredSongs,
-                        onItemClick = navigate,
+                        songs = visibleSongs,
+                        onItemClick = { songId -> onPlaySong(songId, queueSongIds) },
                     )
                 }
             },
