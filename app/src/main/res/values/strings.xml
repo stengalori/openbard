@@ -59,4 +59,5 @@
     <string name="settings_title">Settings</string>
     <string name="settings_supporting">Playback, library and appearance options will show up here.</string>
     <string name="queue_drag_to_reorder">Drag to reorder the queue item</string>
+    <string name="scroll_indicator">Scroll position</string>
 </resources>

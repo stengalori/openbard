@@ -2,12 +2,14 @@ package ch.openbard.app.ui.composables
 
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -43,42 +45,47 @@ fun SongList(
         val sizeClass = DpSize(maxWidth, maxHeight).toWindowSizeClass()
         val isCompact = sizeClass.isCompactWidth
 
-        LazyVerticalGrid(
-            columns =
-                GridCells.Adaptive(
-                    minSize = if (isCompact) CompactGridMinSize else ExpandedGridMinSize,
-                ),
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .focusGroup()
-                    .focusRestorer(fallback = firstItemRequester),
-            contentPadding = PaddingValues(GridPadding),
-            verticalArrangement = Arrangement.spacedBy(GridSpacing),
-            horizontalArrangement = Arrangement.spacedBy(GridSpacing),
-        ) {
-            itemsIndexed(entries, key = { _, entry -> entry.key }) { index, (id, song) ->
-                val itemModifier =
-                    if (index == 0) {
-                        Modifier.focusRequester(firstItemRequester)
-                    } else {
-                        Modifier
-                    }
+        val gridState = rememberLazyGridState()
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyVerticalGrid(
+                state = gridState,
+                columns =
+                    GridCells.Adaptive(
+                        minSize = if (isCompact) CompactGridMinSize else ExpandedGridMinSize,
+                    ),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .focusGroup()
+                        .focusRestorer(fallback = firstItemRequester),
+                contentPadding = PaddingValues(GridPadding),
+                verticalArrangement = Arrangement.spacedBy(GridSpacing),
+                horizontalArrangement = Arrangement.spacedBy(GridSpacing),
+            ) {
+                itemsIndexed(entries, key = { _, entry -> entry.key }) { index, (id, song) ->
+                    val itemModifier =
+                        if (index == 0) {
+                            Modifier.focusRequester(firstItemRequester)
+                        } else {
+                            Modifier
+                        }
 
-                if (isCompact) {
-                    SongListItem(
-                        song = song,
-                        modifier = itemModifier.animateItem(),
-                        onClick = { onItemClick(id) },
-                    )
-                } else {
-                    SongGridCard(
-                        song = song,
-                        modifier = itemModifier.animateItem(),
-                        onClick = { onItemClick(id) },
-                    )
+                    if (isCompact) {
+                        SongListItem(
+                            song = song,
+                            modifier = itemModifier.animateItem(),
+                            onClick = { onItemClick(id) },
+                        )
+                    } else {
+                        SongGridCard(
+                            song = song,
+                            modifier = itemModifier.animateItem(),
+                            onClick = { onItemClick(id) },
+                        )
+                    }
                 }
             }
+            DraggableGridScrollbar(state = gridState)
         }
     }
 }

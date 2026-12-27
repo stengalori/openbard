@@ -2,12 +2,14 @@ package ch.openbard.app.ui.screens
 
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -29,6 +31,7 @@ import ch.openbard.app.ui.adaptive.toWindowSizeClass
 import ch.openbard.app.ui.artists.Artist
 import ch.openbard.app.ui.artists.toArtists
 import ch.openbard.app.ui.composables.ArtistCard
+import ch.openbard.app.ui.composables.DraggableGridScrollbar
 import ch.openbard.app.ui.composables.EmptyStateShape
 import ch.openbard.app.ui.composables.ExpressiveEmptyState
 import ch.openbard.app.ui.composables.LibrarySearchLayout
@@ -111,31 +114,36 @@ private fun ArtistGrid(
                 GridCells.Adaptive(minSize = ExpandedArtistMinSize)
             }
 
-        LazyVerticalGrid(
-            columns = columns,
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .focusGroup()
-                    .focusRestorer(fallback = firstItemRequester),
-            contentPadding = PaddingValues(GridPadding),
-            verticalArrangement = Arrangement.spacedBy(GridSpacing),
-            horizontalArrangement = Arrangement.spacedBy(GridSpacing),
-        ) {
-            itemsIndexed(artists, key = { _, artist -> artist.key }) { index, artist ->
-                val itemModifier =
-                    if (index == 0) {
-                        Modifier.focusRequester(firstItemRequester)
-                    } else {
-                        Modifier
-                    }
+        val gridState = rememberLazyGridState()
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyVerticalGrid(
+                state = gridState,
+                columns = columns,
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .focusGroup()
+                        .focusRestorer(fallback = firstItemRequester),
+                contentPadding = PaddingValues(GridPadding),
+                verticalArrangement = Arrangement.spacedBy(GridSpacing),
+                horizontalArrangement = Arrangement.spacedBy(GridSpacing),
+            ) {
+                itemsIndexed(artists, key = { _, artist -> artist.key }) { index, artist ->
+                    val itemModifier =
+                        if (index == 0) {
+                            Modifier.focusRequester(firstItemRequester)
+                        } else {
+                            Modifier
+                        }
 
-                ArtistCard(
-                    artist = artist,
-                    modifier = itemModifier.animateItem(),
-                    onClick = { onArtistClick(artist.key) },
-                )
+                    ArtistCard(
+                        artist = artist,
+                        modifier = itemModifier.animateItem(),
+                        onClick = { onArtistClick(artist.key) },
+                    )
+                }
             }
+            DraggableGridScrollbar(state = gridState)
         }
     }
 }
