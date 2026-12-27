@@ -36,6 +36,8 @@ class NavigationReducer : Reducer<AppState> {
         val destinationStack =
             when (destination) {
                 BackStackEntry.Home -> listOf(BackStackEntry.Home)
+                BackStackEntry.Songs ->
+                    listOf(BackStackEntry.Home, BackStackEntry.Songs)
                 BackStackEntry.Artists ->
                     listOf(BackStackEntry.Home, BackStackEntry.Artists)
                 BackStackEntry.Settings ->

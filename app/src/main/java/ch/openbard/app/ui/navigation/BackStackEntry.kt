@@ -5,6 +5,8 @@ import androidx.navigation3.runtime.NavKey
 sealed class BackStackEntry : NavKey {
     data object Home : BackStackEntry()
 
+    data object Songs : BackStackEntry()
+
     data object Artists : BackStackEntry()
 
     data class ArtistDetail(

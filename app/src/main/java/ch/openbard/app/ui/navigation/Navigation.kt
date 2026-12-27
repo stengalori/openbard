@@ -68,6 +68,7 @@ import ch.openbard.app.ui.screens.Home
 import ch.openbard.app.ui.screens.MusicPlayer
 import ch.openbard.app.ui.screens.QueueScreen
 import ch.openbard.app.ui.screens.Settings
+import ch.openbard.app.ui.screens.Songs
 import ch.openbard.app.ui.screens.toLibraryUiState
 import ch.openbard.app.ui.search.rememberLibrarySearchIndex
 import ch.openbard.app.ui.theme.ArtworkTheme
@@ -268,10 +269,13 @@ private fun Screens(
         },
         entryProvider =
             entryProvider {
-                entry<BackStackEntry.Home>(
+                entry<BackStackEntry.Home> {
+                    Home()
+                }
+                entry<BackStackEntry.Songs>(
                     metadata =
                         ListDetailSceneStrategy.listPane(
-                            sceneKey = BackStackEntry.Home,
+                            sceneKey = BackStackEntry.Songs,
                             detailPlaceholder = {
                                 PlayerPane(
                                     state = state,
@@ -283,7 +287,7 @@ private fun Screens(
                             },
                         ),
                 ) {
-                    Home(
+                    Songs(
                         uiState = libraryUiState,
                         songSearchIndex = searchIndex?.songs,
                         navigate = { songId ->
