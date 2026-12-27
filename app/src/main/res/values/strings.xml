@@ -11,6 +11,12 @@
     <string name="remove_favourite">Remove from favourite</string>
     <string name="home">Home</string>
     <string name="artists">Artists</string>
+    <string name="search_songs_placeholder">Search songs, artists and albums</string>
+    <string name="search_artists_placeholder">Search artists</string>
+    <string name="clear_search">Clear search</string>
+    <string name="search_no_results_title">No matches</string>
+    <string name="search_no_results_songs_supporting">Try a different song, artist or album.</string>
+    <string name="search_no_results_artists_supporting">Try a different artist name.</string>
     <string name="back">Back</string>
     <string name="play">Play</string>
     <string name="play_all">Play all</string>

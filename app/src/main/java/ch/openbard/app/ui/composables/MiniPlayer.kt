@@ -18,8 +18,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -111,6 +113,10 @@ fun MiniPlayer(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val dismissLabel = stringResource(R.string.dismiss_player)
+    val bottomInsets =
+        WindowInsets.safeDrawing
+            .only(WindowInsetsSides.Bottom)
+            .exclude(WindowInsets.ime)
     var dragOffset by remember { mutableFloatStateOf(NO_OFFSET) }
     var cardHeight by remember { mutableIntStateOf(0) }
     var thresholdHapticFired by remember { mutableStateOf(false) }
@@ -131,7 +137,7 @@ fun MiniPlayer(
         modifier =
             modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                .windowInsetsPadding(bottomInsets)
                 .padding(PlayerPadding)
                 .onSizeChanged { cardHeight = it.height }
                 .draggable(
