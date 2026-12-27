@@ -26,9 +26,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import ch.openbard.app.player.ArtworkLoader
+import kotlinx.coroutines.delay
 
 private const val FALLBACK_SHAPE_FRACTION = 0.5f
 private const val DEFAULT_ARTWORK_SIZE_PX = 256
+private const val ARTWORK_DWELL_MILLIS = 300L
 
 private val MaxFallbackShapeSize = 128.dp
 
@@ -72,6 +74,7 @@ internal fun rememberArtwork(
 
     LaunchedEffect(sourceUri, albumId, normalizedSize) {
         if (state is ArtworkState.Loading) {
+            delay(ARTWORK_DWELL_MILLIS)
             val image =
                 ArtworkLoader.load(context, sourceUri, albumId, normalizedSize)
             state =

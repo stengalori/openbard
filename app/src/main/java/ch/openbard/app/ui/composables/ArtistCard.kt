@@ -71,6 +71,7 @@ fun ArtistCard(
                 text = name,
                 style = MaterialTheme.typography.titleMediumEmphasized,
                 textAlign = TextAlign.Center,
+                minLines = 2,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

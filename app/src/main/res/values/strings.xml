@@ -17,6 +17,8 @@
     <string name="search_songs_placeholder">Search songs, artists and albums</string>
     <string name="search_artists_placeholder">Search artists</string>
     <string name="clear_search">Clear search</string>
+    <string name="scroll_forward">Scroll forward</string>
+    <string name="scroll_backward">Scroll backward</string>
     <string name="search_no_results_title">No matches</string>
     <string name="search_no_results_songs_supporting">Try a different song, artist or album.</string>
     <string name="search_no_results_artists_supporting">Try a different artist name.</string>

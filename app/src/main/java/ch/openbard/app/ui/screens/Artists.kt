@@ -2,7 +2,6 @@ package ch.openbard.app.ui.screens
 
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,12 +30,14 @@ import ch.openbard.app.ui.adaptive.toWindowSizeClass
 import ch.openbard.app.ui.artists.Artist
 import ch.openbard.app.ui.artists.toArtists
 import ch.openbard.app.ui.composables.ArtistCard
-import ch.openbard.app.ui.composables.DraggableGridScrollbar
 import ch.openbard.app.ui.composables.EmptyStateShape
 import ch.openbard.app.ui.composables.ExpressiveEmptyState
 import ch.openbard.app.ui.composables.LibrarySearchLayout
 import ch.openbard.app.ui.composables.SearchNoResults
 import ch.openbard.app.ui.composables.rememberLibrarySearchState
+import ch.openbard.app.ui.fastscroll.FastScrollBox
+import ch.openbard.app.ui.fastscroll.fastScrollInitial
+import ch.openbard.app.ui.fastscroll.rememberFastScrollState
 import ch.openbard.app.ui.search.buildArtistSearchIndex
 import ch.openbard.app.ui.theme.OpenBardTheme
 
@@ -104,6 +105,7 @@ private fun ArtistGrid(
     modifier: Modifier = Modifier,
 ) {
     val firstItemRequester = remember { FocusRequester() }
+    val unknownArtistLabel = stringResource(R.string.unknown_artist)
 
     BoxWithConstraints(modifier) {
         val sizeClass = DpSize(maxWidth, maxHeight).toWindowSizeClass()
@@ -115,15 +117,24 @@ private fun ArtistGrid(
             }
 
         val gridState = rememberLazyGridState()
-        Box(modifier = Modifier.fillMaxSize()) {
+        FastScrollBox(
+            state = rememberFastScrollState(gridState),
+            itemLabel = { index ->
+                artists
+                    .getOrNull(index)
+                    ?.let { artist -> artist.name ?: unknownArtistLabel }
+                    ?.let(::fastScrollInitial)
+            },
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .focusGroup()
+                    .focusRestorer(fallback = firstItemRequester),
+        ) {
             LazyVerticalGrid(
                 state = gridState,
                 columns = columns,
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .focusGroup()
-                        .focusRestorer(fallback = firstItemRequester),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(GridPadding),
                 verticalArrangement = Arrangement.spacedBy(GridSpacing),
                 horizontalArrangement = Arrangement.spacedBy(GridSpacing),
@@ -138,12 +149,11 @@ private fun ArtistGrid(
 
                     ArtistCard(
                         artist = artist,
-                        modifier = itemModifier.animateItem(),
+                        modifier = itemModifier,
                         onClick = { onArtistClick(artist.key) },
                     )
                 }
             }
-            DraggableGridScrollbar(state = gridState)
         }
     }
 }

@@ -76,14 +76,16 @@ fun SongGridCard(
                 overflow = TextOverflow.Ellipsis,
             )
 
-            song.duration?.let { duration ->
-                Spacer(Modifier.height(MetaSpacing))
-                Text(
-                    text = duration.toDuration(DurationUnit.MILLISECONDS).toHhMmSs(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Spacer(Modifier.height(MetaSpacing))
+            Text(
+                text =
+                    song.duration
+                        ?.toDuration(DurationUnit.MILLISECONDS)
+                        ?.toHhMmSs()
+                        .orEmpty(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

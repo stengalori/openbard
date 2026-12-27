@@ -40,7 +40,7 @@ object ArtworkLoader {
     private val loadDispatcher = Dispatchers.IO.limitedParallelism(MAX_PARALLEL_LOADS)
     private val loadScope = CoroutineScope(SupervisorJob() + loadDispatcher)
     private val inFlightMutex = Mutex()
-    private val inFlight = mutableMapOf<String, Deferred<ImageBitmap?>>()
+    private val inFlight = mutableMapOf<String, InFlightLoad>()
     private val cachedSizesPx =
         listOf(SMALL_SIZE_PX, MEDIUM_SIZE_PX, LARGE_SIZE_PX, MEDIUM_SIZE_PX * 2)
 
@@ -103,17 +103,12 @@ object ArtworkLoader {
         if (sourceUri == null) return null
         val sizePx = normalizeSize(requestSizePx)
         val key = cacheKey(sourceUri, albumId, sizePx)
-        var bitmap = cache.get(key)
-        if (bitmap == null && unavailableCache.get(key) == null) {
-            bitmap = loadOrJoin(context.applicationContext, sourceUri, albumId, sizePx, key)
-            if (bitmap == null) {
-                unavailableCache.put(key, Unit)
-            } else {
-                cache.put(key, bitmap)
-                unavailableCache.remove(key)
-            }
+        val cached = cache.get(key)
+        return when {
+            cached != null -> cached
+            unavailableCache.get(key) != null -> null
+            else -> loadOrJoin(context.applicationContext, sourceUri, albumId, sizePx, key)
         }
-        return bitmap
     }
 
     private suspend fun loadOrJoin(
@@ -123,21 +118,44 @@ object ArtworkLoader {
         sizePx: Int,
         key: String,
     ): ImageBitmap? {
-        val deferred =
+        val load =
             inFlightMutex.withLock {
-                inFlight[key]
-                    ?: loadScope
-                        .async {
-                            loadBitmap(context, sourceUri, albumId, sizePx)
-                        }.also { newDeferred ->
-                            inFlight[key] = newDeferred
-                            newDeferred.invokeOnCompletion {
-                                loadScope.async { inFlightMutex.withLock { inFlight.remove(key) } }
-                            }
-                        }
+                val existing = inFlight[key]?.takeIf { entry -> entry.deferred.isActive }
+                val entry =
+                    existing
+                        ?: InFlightLoad(
+                            deferred =
+                                loadScope.async {
+                                    loadBitmap(context, sourceUri, albumId, sizePx).also { bitmap ->
+                                        if (bitmap == null) {
+                                            unavailableCache.put(key, Unit)
+                                        } else {
+                                            cache.put(key, bitmap)
+                                            unavailableCache.remove(key)
+                                        }
+                                    }
+                                },
+                        ).also { created -> inFlight[key] = created }
+                entry.consumers++
+                entry
             }
-        return deferred.await()
+        try {
+            return load.deferred.await()
+        } finally {
+            inFlightMutex.withLock {
+                load.consumers--
+                if (load.consumers == 0) {
+                    inFlight.remove(key, load)
+                    load.deferred.cancel()
+                }
+            }
+        }
     }
+
+    private class InFlightLoad(
+        val deferred: Deferred<ImageBitmap?>,
+        var consumers: Int = 0,
+    )
 
     private suspend fun loadBitmap(
         context: Context,

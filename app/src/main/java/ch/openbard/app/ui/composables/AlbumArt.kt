@@ -1,6 +1,7 @@
 package ch.openbard.app.ui.composables
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,25 +26,73 @@ fun AlbumArt(
     shape: Shape = MaterialTheme.shapes.extraLarge,
     contentDescription: String? = null,
 ) {
-    val density = LocalDensity.current
+    if (requestSizePx != null) {
+        AlbumArtBox(
+            modifier = modifier,
+            uri = uri,
+            albumId = albumId,
+            requestSizePx = requestSizePx,
+            shape = shape,
+            contentDescription = contentDescription,
+        )
+    } else {
+        val density = LocalDensity.current
+        BoxWithConstraints(
+            modifier =
+                modifier
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            AlbumArtImage(
+                uri = uri,
+                albumId = albumId,
+                requestSizePx = with(density) { maxWidth.roundToPx() }.coerceAtLeast(1),
+                contentDescription = contentDescription,
+            )
+        }
+    }
+}
 
-    BoxWithConstraints(
+@Composable
+private fun AlbumArtBox(
+    modifier: Modifier,
+    uri: String?,
+    albumId: Long,
+    requestSizePx: Int,
+    shape: Shape,
+    contentDescription: String?,
+) {
+    Box(
         modifier =
             modifier
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center,
     ) {
-        val resolvedSizePx =
-            requestSizePx ?: with(density) { maxWidth.roundToPx() }.coerceAtLeast(1)
-        AsyncImage(
-            modifier = Modifier.fillMaxSize(),
+        AlbumArtImage(
             uri = uri,
             albumId = albumId,
-            requestSizePx = resolvedSizePx,
+            requestSizePx = requestSizePx,
             contentDescription = contentDescription,
         )
     }
+}
+
+@Composable
+private fun AlbumArtImage(
+    uri: String?,
+    albumId: Long,
+    requestSizePx: Int,
+    contentDescription: String?,
+) {
+    AsyncImage(
+        modifier = Modifier.fillMaxSize(),
+        uri = uri,
+        albumId = albumId,
+        requestSizePx = requestSizePx,
+        contentDescription = contentDescription,
+    )
 }
 
 @Composable

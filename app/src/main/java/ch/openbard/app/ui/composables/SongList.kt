@@ -2,7 +2,6 @@ package ch.openbard.app.ui.composables
 
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +24,9 @@ import androidx.compose.ui.unit.dp
 import ch.openbard.app.redux.Song
 import ch.openbard.app.ui.adaptive.isCompactWidth
 import ch.openbard.app.ui.adaptive.toWindowSizeClass
+import ch.openbard.app.ui.fastscroll.FastScrollBox
+import ch.openbard.app.ui.fastscroll.fastScrollInitial
+import ch.openbard.app.ui.fastscroll.rememberFastScrollState
 import ch.openbard.app.ui.theme.OpenBardTheme
 
 private val GridPadding = 8.dp
@@ -46,18 +48,28 @@ fun SongList(
         val isCompact = sizeClass.isCompactWidth
 
         val gridState = rememberLazyGridState()
-        Box(modifier = Modifier.fillMaxSize()) {
+        FastScrollBox(
+            state = rememberFastScrollState(gridState),
+            itemLabel = { index ->
+                entries
+                    .getOrNull(index)
+                    ?.value
+                    ?.title
+                    ?.let(::fastScrollInitial)
+            },
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .focusGroup()
+                    .focusRestorer(fallback = firstItemRequester),
+        ) {
             LazyVerticalGrid(
                 state = gridState,
                 columns =
                     GridCells.Adaptive(
                         minSize = if (isCompact) CompactGridMinSize else ExpandedGridMinSize,
                     ),
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .focusGroup()
-                        .focusRestorer(fallback = firstItemRequester),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(GridPadding),
                 verticalArrangement = Arrangement.spacedBy(GridSpacing),
                 horizontalArrangement = Arrangement.spacedBy(GridSpacing),
@@ -73,19 +85,18 @@ fun SongList(
                     if (isCompact) {
                         SongListItem(
                             song = song,
-                            modifier = itemModifier.animateItem(),
+                            modifier = itemModifier,
                             onClick = { onItemClick(id) },
                         )
                     } else {
                         SongGridCard(
                             song = song,
-                            modifier = itemModifier.animateItem(),
+                            modifier = itemModifier,
                             onClick = { onItemClick(id) },
                         )
                     }
                 }
             }
-            DraggableGridScrollbar(state = gridState)
         }
     }
 }
