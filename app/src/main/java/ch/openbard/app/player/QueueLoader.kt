@@ -12,12 +12,12 @@ internal data class PreparedQueue(
 
 internal class QueueLoader {
     fun preparePlaySongs(
-        songIds: List<Long>,
-        startSongId: Long,
+        songUrls: List<String>,
+        startSongUrl: String,
         songs: Map<Long, Song>,
     ): PreparedQueue? {
-        val queue = resolveQueue(songIds, songs)
-        val startIndex = queue.indexOfFirst { (id, _) -> id == startSongId }
+        val queue = resolveQueue(songUrls, songs)
+        val startIndex = queue.indexOfFirst { (url, _) -> url == startSongUrl }
         if (startIndex < 0) return null
         return PreparedQueue(
             mediaItems = queue.toMediaItems(),
@@ -26,10 +26,10 @@ internal class QueueLoader {
     }
 
     fun preparePlayAll(
-        songIds: List<Long>,
+        songUrls: List<String>,
         songs: Map<Long, Song>,
     ): PreparedQueue? {
-        val queue = resolveQueue(songIds, songs)
+        val queue = resolveQueue(songUrls, songs)
         if (queue.isEmpty()) return null
         return PreparedQueue(mediaItems = queue.toMediaItems())
     }
@@ -55,14 +55,17 @@ internal class QueueLoader {
     }
 
     private fun resolveQueue(
-        songIds: List<Long>,
+        songUrls: List<String>,
         songs: Map<Long, Song>,
-    ): List<Pair<Long, Song>> = songIds.mapNotNull { id -> songs[id]?.let { song -> id to song } }
+    ): List<Pair<String, Song>> {
+        val bySourceUrl = songs.values.associateBy { it.sourceUrl }
+        return songUrls.mapNotNull { url -> bySourceUrl[url]?.let { song -> url to song } }
+    }
 
-    private fun List<Pair<Long, Song>>.toMediaItems(): List<MediaItem> {
+    private fun List<Pair<String, Song>>.toMediaItems(): List<MediaItem> {
         val mediaItems = ArrayList<MediaItem>(size)
-        for ((id, song) in this) {
-            mediaItems += song.toMediaItem(id)
+        for ((_, song) in this) {
+            mediaItems += song.toMediaItem()
         }
         return mediaItems
     }

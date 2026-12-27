@@ -57,7 +57,7 @@ private val PreviewArtist =
                         ),
                 ),
             ),
-        ownSongIds = listOf(1L),
+        ownSongUrls = listOf("http://example.com"),
     )
 
 @Composable

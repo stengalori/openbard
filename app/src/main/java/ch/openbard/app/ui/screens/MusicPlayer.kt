@@ -59,7 +59,7 @@ import ch.openbard.app.ui.composables.MediaProgressBar
 import ch.openbard.app.ui.composables.PlaybackControls
 import ch.openbard.app.ui.composables.QueueControls
 import ch.openbard.app.ui.composables.SongInfo
-import ch.openbard.app.ui.rememberCurrentMediaItemId
+import ch.openbard.app.ui.rememberCurrentSong
 import ch.openbard.app.ui.theme.OpenBardTheme
 import ch.smoca.redux.Action
 
@@ -90,11 +90,10 @@ fun MusicPlayer(
     onOpenQueue: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val songId = rememberCurrentMediaItemId()
-    val song = songId?.let { state.songs[it] }
-    val isFavourite = songId != null && songId in state.favourites
+    val song = rememberCurrentSong(state)
+    val isFavourite = song != null && song.sourceUrl in state.favourites
 
-    if (songId == null || song == null) {
+    if (song == null) {
         NothingPlaying(modifier)
         return
     }
@@ -110,9 +109,11 @@ fun MusicPlayer(
             onOpenQueue = onOpenQueue,
             onFavourite = { isFavouriteNow ->
                 if (isFavouriteNow) {
-                    dispatch(FavouritesReducer.FavouritesAction.AddToFavourites(songId))
+                    dispatch(FavouritesReducer.FavouritesAction.AddToFavourites(song.sourceUrl))
                 } else {
-                    dispatch(FavouritesReducer.FavouritesAction.RemoveFromFavourites(songId))
+                    dispatch(
+                        FavouritesReducer.FavouritesAction.RemoveFromFavourites(song.sourceUrl),
+                    )
                 }
             },
         )

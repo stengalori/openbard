@@ -20,12 +20,12 @@ private val artistSongComparator =
     compareBy<ArtistSong> {
         it.song.trackNumber?.takeIf { track -> track > 0 } ?: Int.MAX_VALUE
     }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.song.title }
-        .thenBy { it.id }
+        .thenBy { it.song.sourceUrl }
 
 data class Artist(
     val name: String?,
     val albums: List<ArtistAlbum>,
-    val ownSongIds: List<Long>,
+    val ownSongUrls: List<String>,
 ) {
     val key: String get() = name.orEmpty()
 
@@ -40,7 +40,7 @@ data class ArtistAlbum(
 ) {
     val artwork: ArtistSong get() = songs.first()
 
-    val songIds: List<Long> get() = songs.map { it.id }
+    val songUrls: List<String> get() = songs.map { it.song.sourceUrl }
 }
 
 data class ArtistSong(
@@ -54,15 +54,17 @@ internal fun Map<Long, Song>.toArtists(): List<Artist> {
     return entries
         .groupBy { (_, song) -> song.artist.normalizedTag().orEmpty() }
         .map { (artistKey, songs) ->
-            val ownSongIds = songs.map { it.key }.toSet()
+            val ownSongUrls = songs.map { (_, song) -> song.sourceUrl }.toSet()
             val albumKeys = songs.map { (_, song) -> song.albumKey() }.distinct()
             val artistAlbums = albumKeys.mapNotNull(albums::get).sortedWith(albumComparator)
             Artist(
                 name = artistKey.takeIf { it.isNotEmpty() },
                 albums = artistAlbums,
-                ownSongIds =
+                ownSongUrls =
                     artistAlbums.flatMap { album ->
-                        album.songs.filter { it.id in ownSongIds }.map { it.id }
+                        album.songs
+                            .filter { it.song.sourceUrl in ownSongUrls }
+                            .map { it.song.sourceUrl }
                     },
             )
         }.sortedWith(artistComparator)

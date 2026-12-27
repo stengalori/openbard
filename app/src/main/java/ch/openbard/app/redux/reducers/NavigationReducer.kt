@@ -42,6 +42,8 @@ class NavigationReducer : Reducer<AppState> {
                     listOf(BackStackEntry.Home, BackStackEntry.Artists)
                 BackStackEntry.Settings ->
                     listOf(BackStackEntry.Home, BackStackEntry.Settings)
+                BackStackEntry.Stats ->
+                    listOf(BackStackEntry.Home, BackStackEntry.Stats)
                 is BackStackEntry.ArtistDetail ->
                     listOf(BackStackEntry.Home, BackStackEntry.Artists, destination)
             }

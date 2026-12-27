@@ -7,11 +7,11 @@ import ch.smoca.redux.Reducer
 class FavouritesReducer : Reducer<AppState> {
     sealed class FavouritesAction : Action {
         data class AddToFavourites(
-            val songId: Long,
+            val songUrl: String,
         ) : FavouritesAction()
 
         data class RemoveFromFavourites(
-            val songId: Long,
+            val songUrl: String,
         ) : FavouritesAction()
     }
 
@@ -21,15 +21,15 @@ class FavouritesReducer : Reducer<AppState> {
     ): AppState =
         when (action) {
             is FavouritesAction.AddToFavourites ->
-                if (action.songId in state.favourites) {
+                if (action.songUrl in state.favourites) {
                     state
                 } else {
-                    state.copy(favourites = state.favourites + action.songId)
+                    state.copy(favourites = state.favourites + action.songUrl)
                 }
 
             is FavouritesAction.RemoveFromFavourites ->
-                if (action.songId in state.favourites) {
-                    state.copy(favourites = state.favourites - action.songId)
+                if (action.songUrl in state.favourites) {
+                    state.copy(favourites = state.favourites - action.songUrl)
                 } else {
                     state
                 }

@@ -9,22 +9,22 @@ internal class QueueSession(
     private val queueLoader = QueueLoader()
 
     fun preparePlaySongs(
-        songIds: List<Long>,
-        startSongId: Long,
+        songUrls: List<String>,
+        startSongUrl: String,
         songs: Map<Long, Song>,
     ): PreparedQueue? =
         queueLoader.preparePlaySongs(
-            songIds = songIds,
-            startSongId = startSongId,
+            songUrls = songUrls,
+            startSongUrl = startSongUrl,
             songs = songs,
         )
 
     fun preparePlayAll(
-        songIds: List<Long>,
+        songUrls: List<String>,
         songs: Map<Long, Song>,
     ): PreparedQueue? =
         queueLoader.preparePlayAll(
-            songIds = songIds,
+            songUrls = songUrls,
             songs = songs,
         )
 

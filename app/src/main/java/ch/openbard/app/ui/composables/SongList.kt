@@ -38,7 +38,7 @@ private val ExpandedGridMinSize = 260.dp
 fun SongList(
     modifier: Modifier = Modifier,
     songs: Map<Long, Song>,
-    onItemClick: (Long) -> Unit = {},
+    onItemClick: (Song) -> Unit = {},
 ) {
     val entries = remember(songs) { songs.entries.toList() }
     val firstItemRequester = remember { FocusRequester() }
@@ -74,7 +74,7 @@ fun SongList(
                 verticalArrangement = Arrangement.spacedBy(GridSpacing),
                 horizontalArrangement = Arrangement.spacedBy(GridSpacing),
             ) {
-                itemsIndexed(entries, key = { _, entry -> entry.key }) { index, (id, song) ->
+                itemsIndexed(entries, key = { _, entry -> entry.key }) { index, (_, song) ->
                     val itemModifier =
                         if (index == 0) {
                             Modifier.focusRequester(firstItemRequester)
@@ -86,13 +86,13 @@ fun SongList(
                         SongListItem(
                             song = song,
                             modifier = itemModifier,
-                            onClick = { onItemClick(id) },
+                            onClick = { onItemClick(song) },
                         )
                     } else {
                         SongGridCard(
                             song = song,
                             modifier = itemModifier,
-                            onClick = { onItemClick(id) },
+                            onClick = { onItemClick(song) },
                         )
                     }
                 }

@@ -14,7 +14,9 @@ sealed class BackStackEntry : NavKey {
     ) : BackStackEntry()
 
     data object Settings : BackStackEntry()
+
+    data object Stats : BackStackEntry()
 }
 
 val BackStackEntry.isTopLevel: Boolean
-    get() = this !is BackStackEntry.ArtistDetail
+    get() = this !is BackStackEntry.ArtistDetail && this != BackStackEntry.Stats

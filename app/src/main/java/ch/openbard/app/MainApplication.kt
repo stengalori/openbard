@@ -10,6 +10,7 @@ import ch.openbard.app.redux.reducers.FavouritesReducer
 import ch.openbard.app.redux.reducers.NavigationReducer
 import ch.openbard.app.redux.reducers.PermissionsReducer
 import ch.openbard.app.redux.reducers.SongsReducer
+import ch.openbard.app.redux.reducers.StatsReducer
 import ch.openbard.app.redux.sagas.PlayerSaga
 import ch.openbard.app.redux.sagas.SongsFinderSaga
 import ch.smoca.redux.Store
@@ -32,6 +33,7 @@ class MainApplication : Application() {
                         SongsReducer(),
                         PermissionsReducer(),
                         FavouritesReducer(),
+                        StatsReducer(),
                     ),
                 sagas =
                     listOf(

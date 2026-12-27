@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -15,6 +16,9 @@ import ch.openbard.app.player.PlaybackService
 import ch.openbard.app.player.QueueEditor
 import ch.openbard.app.player.QueueSession
 import ch.openbard.app.redux.AppState
+import ch.openbard.app.redux.reducers.StatsReducer
+import ch.openbard.app.stats.ListenSession
+import ch.openbard.app.stats.completedListenRecord
 import ch.smoca.redux.Action
 import ch.smoca.redux.sagas.Saga
 import com.google.common.util.concurrent.MoreExecutors
@@ -32,12 +36,12 @@ class PlayerSaga(
     Player.Listener {
     sealed class PlayerAction : Action {
         data class PlaySongs(
-            val songIds: List<Long>,
-            val startSongId: Long,
+            val songUrls: List<String>,
+            val startSongUrl: String,
         ) : PlayerAction()
 
         data class PlayAllSongs(
-            val songIds: List<Long>,
+            val songUrls: List<String>,
         ) : PlayerAction()
 
         data object TogglePlayPause : PlayerAction()
@@ -77,8 +81,10 @@ class PlayerSaga(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val queueEditor = QueueEditor()
     private val queueSession = QueueSession(queueEditor)
+    private val listenSession = ListenSession()
     private var controller: MediaController? = null
     private val mutablePlayer = MutableStateFlow<Player?>(null)
+    private var latestState: AppState? = null
 
     val player: StateFlow<Player?> = mutablePlayer.asStateFlow()
 
@@ -117,6 +123,7 @@ class PlayerSaga(
                 else -> handleTransportAction(action)
             }
         }
+        latestState = newState
     }
 
     private suspend fun handleQueueAction(
@@ -128,8 +135,8 @@ class PlayerSaga(
                 val prepared =
                     withContext(Dispatchers.Default) {
                         queueSession.preparePlaySongs(
-                            songIds = action.songIds,
-                            startSongId = action.startSongId,
+                            songUrls = action.songUrls,
+                            startSongUrl = action.startSongUrl,
                             songs = newState.songs,
                         )
                     }
@@ -142,7 +149,7 @@ class PlayerSaga(
                 val prepared =
                     withContext(Dispatchers.Default) {
                         queueSession.preparePlayAll(
-                            songIds = action.songIds,
+                            songUrls = action.songUrls,
                             songs = newState.songs,
                         )
                     }
@@ -248,6 +255,41 @@ class PlayerSaga(
 
     override fun onPlayerError(error: PlaybackException) {
         Log.e(TAG, "Playback error", error)
+    }
+
+    override fun onMediaItemTransition(
+        mediaItem: MediaItem?,
+        reason: Int,
+    ) {
+        listenSession.onMediaItemTransition(mediaItem)
+    }
+
+    override fun onPositionDiscontinuity(
+        oldPosition: Player.PositionInfo,
+        newPosition: Player.PositionInfo,
+        reason: Int,
+    ) {
+        listenSession.onPositionDiscontinuity(oldPosition, newPosition, reason)
+    }
+
+    override fun onPlaybackStateChanged(playbackState: Int) {
+        listenSession.onPlaybackStateChanged(playbackState)
+    }
+
+    override fun onEvents(
+        player: Player,
+        events: Player.Events,
+    ) {
+        val completed = listenSession.consume() ?: return
+        recordCompletedListen(completed)
+    }
+
+    private fun recordCompletedListen(mediaItem: MediaItem?) {
+        val state = latestState ?: return
+        val record = completedListenRecord(mediaItem, state.songs)
+        if (record != null) {
+            dispatch(StatsReducer.StatsAction.RecordListen(record))
+        }
     }
 
     companion object {

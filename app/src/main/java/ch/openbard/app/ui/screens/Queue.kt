@@ -180,7 +180,7 @@ private class QueueItemState(
                     ?.id
             val currentIndex = currentEntries.indexOfFirst { it.id == currentEntryId }
             val index = currentEntries.indexOfFirst { it.id == id }
-            val song = entry.songId?.let(songs.value::get)
+            val song = songs.value.values.firstOrNull { it.sourceUrl == entry.sourceUrl }
             QueueRowModel(
                 id = id,
                 title = song?.title ?: entry.title,
@@ -205,7 +205,7 @@ fun QueueScreen(
     BackHandler(onBack = onBack)
 
     val player = LocalMediaPlayer.current
-    val snapshot = rememberQueueSnapshot(player)
+    val snapshot = rememberQueueSnapshot(player, songs)
     QueueContent(
         snapshot = snapshot,
         songs = songs,
@@ -468,12 +468,13 @@ private val PreviewSnapshot =
         entries =
             PreviewSongs.mapIndexed { index, song ->
                 QueueEntry(
-                    id = (index + 1).toString(),
+                    id = song.sourceUrl,
                     playlistIndex = index,
-                    mediaId = (index + 1).toString(),
+                    mediaId = song.sourceUrl,
                     title = song.title,
                     artist = song.artist,
-                    songId = (index + 1).toLong(),
+                    sourceUrl = song.sourceUrl,
+                    song = song,
                 )
             },
         currentPlaylistIndex = 1,

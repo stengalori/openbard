@@ -62,7 +62,7 @@ import ch.openbard.app.ui.adaptive.currentWindowSizeClass
 import ch.openbard.app.ui.adaptive.isExpandedWidth
 import ch.openbard.app.ui.artists.toArtists
 import ch.openbard.app.ui.composables.MiniPlayer
-import ch.openbard.app.ui.rememberCurrentMediaItemId
+import ch.openbard.app.ui.rememberCurrentSong
 import ch.openbard.app.ui.screens.ArtistDetail
 import ch.openbard.app.ui.screens.Artists
 import ch.openbard.app.ui.screens.ArtistsPlaceholder
@@ -71,6 +71,7 @@ import ch.openbard.app.ui.screens.MusicPlayer
 import ch.openbard.app.ui.screens.QueueScreen
 import ch.openbard.app.ui.screens.Settings
 import ch.openbard.app.ui.screens.Songs
+import ch.openbard.app.ui.screens.Stats
 import ch.openbard.app.ui.screens.toLibraryUiState
 import ch.openbard.app.ui.search.rememberLibrarySearchIndex
 import ch.openbard.app.ui.theme.ArtworkTheme
@@ -89,8 +90,7 @@ fun AppNavigation(
     onRequestPermission: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val songId = rememberCurrentMediaItemId()
-    val song = songId?.let { state.songs[it] }
+    val song = rememberCurrentSong(state)
     var showPlayerSheet by rememberSaveable { mutableStateOf(false) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
     val isTwoPane = currentWindowSizeClass().isExpandedWidth
@@ -278,7 +278,16 @@ private fun Screens(
         entryProvider =
             entryProvider {
                 entry<BackStackEntry.Home> {
-                    Home()
+                    Home(
+                        state = state,
+                        onOpenStats = {
+                            dispatch(
+                                NavigationReducer.NavigationAction.SelectDestination(
+                                    destination = BackStackEntry.Stats,
+                                ),
+                            )
+                        },
+                    )
                 }
                 entry<BackStackEntry.Songs>(
                     metadata =
@@ -298,11 +307,11 @@ private fun Screens(
                     Songs(
                         uiState = libraryUiState,
                         songSearchIndex = searchIndex?.songs,
-                        onPlaySong = { songId, queueSongIds ->
+                        onPlaySong = { songUrl, queueSongUrls ->
                             dispatch(
                                 PlayerSaga.PlayerAction.PlaySongs(
-                                    songIds = queueSongIds,
-                                    startSongId = songId,
+                                    songUrls = queueSongUrls,
+                                    startSongUrl = songUrl,
                                 ),
                             )
                         },
@@ -345,15 +354,15 @@ private fun Screens(
                             onPlayAll = {
                                 dispatch(
                                     PlayerSaga.PlayerAction.PlayAllSongs(
-                                        songIds = artist.ownSongIds,
+                                        songUrls = artist.ownSongUrls,
                                     ),
                                 )
                             },
-                            onPlayAlbum = { songIds, startSongId ->
+                            onPlayAlbum = { songUrls, startSongUrl ->
                                 dispatch(
                                     PlayerSaga.PlayerAction.PlaySongs(
-                                        songIds = songIds,
-                                        startSongId = startSongId,
+                                        songUrls = songUrls,
+                                        startSongUrl = startSongUrl,
                                     ),
                                 )
                             },
@@ -362,7 +371,14 @@ private fun Screens(
                     }
                 }
                 entry<BackStackEntry.Settings> {
-                    Settings()
+                    Settings(state = state)
+                }
+                entry<BackStackEntry.Stats> {
+                    Stats(
+                        state = state,
+                        dispatch = dispatch,
+                        onBack = onPopBackStack,
+                    )
                 }
             },
     )
@@ -411,8 +427,7 @@ private fun PlayerPane(
     onOpenQueue: () -> Unit,
     onCloseQueue: () -> Unit,
 ) {
-    val songId = rememberCurrentMediaItemId()
-    val song = songId?.let { state.songs[it] }
+    val song = rememberCurrentSong(state)
     ArtworkTheme(
         uri = song?.sourceUrl,
         albumId = song?.albumId ?: 0L,

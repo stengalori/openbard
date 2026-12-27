@@ -2,6 +2,7 @@ package ch.openbard.app.redux.observers
 
 import android.util.Log
 import ch.openbard.app.redux.AppState
+import ch.openbard.app.redux.ListenStats
 import ch.openbard.app.redux.Song
 import ch.smoca.redux.stateobservers.StateObserver
 import kotlinx.serialization.SerializationException
@@ -40,12 +41,14 @@ class StatePersistenceObserver(
             songs = state.songs,
             favourites = state.favourites,
             lastScannedAt = state.lastScannedAt,
+            stats = state.stats,
         )
 
     private data class PersistedState(
         val songs: Map<Long, Song>,
-        val favourites: Set<Long>,
+        val favourites: Set<String>,
         val lastScannedAt: Long,
+        val stats: ListenStats,
     )
 
     private val executor = Executors.newSingleThreadExecutor()

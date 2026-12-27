@@ -24,7 +24,7 @@ import ch.openbard.app.ui.theme.OpenBardTheme
 fun Songs(
     uiState: LibraryUiState,
     songSearchIndex: SearchIndex<Long>? = null,
-    onPlaySong: (Long, List<Long>) -> Unit = { _, _ -> },
+    onPlaySong: (String, List<String>) -> Unit = { _, _ -> },
     onRequestPermission: () -> Unit = {},
 ) {
     LibraryContent(
@@ -50,7 +50,7 @@ fun Songs(
             songSearchIndex != null && query.isNotBlank() && visibleSongs.isEmpty()
         val noResultsSupporting =
             stringResource(R.string.search_no_results_songs_supporting)
-        val queueSongIds = visibleSongs.keys.toList()
+        val queueSongUrls = visibleSongs.values.map { it.sourceUrl }
 
         LibrarySearchLayout(
             searchState = searchState,
@@ -66,7 +66,7 @@ fun Songs(
                     SongList(
                         modifier = Modifier.fillMaxSize(),
                         songs = visibleSongs,
-                        onItemClick = { songId -> onPlaySong(songId, queueSongIds) },
+                        onItemClick = { song -> onPlaySong(song.sourceUrl, queueSongUrls) },
                     )
                 }
             },

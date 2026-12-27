@@ -62,4 +62,30 @@
     <string name="settings_supporting">Playback, library and appearance options will show up here.</string>
     <string name="queue_drag_to_reorder">Drag to reorder the queue item</string>
     <string name="scroll_indicator">Scroll position</string>
+    <string name="stats_title">Your listening</string>
+    <string name="stats_open">See your listening stats</string>
+    <string name="stats_all_time">All time</string>
+    <string name="stats_total_time">Listening time</string>
+    <string name="stats_top_artists">Top artists</string>
+    <string name="stats_top_songs">Top songs</string>
+    <string name="stats_empty_title">Nothing played yet</string>
+    <string name="stats_empty_supporting">Play a song to the end and your stats will show up here.</string>
+    <string name="stats_delete_year">Delete data for %1$d</string>
+    <string name="stats_delete_year_title">Delete %1$d data?</string>
+    <string name="stats_delete_year_confirm">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="stats_backup">Back up statistics</string>
+    <string name="stats_backup_success">Statistics backup saved</string>
+    <string name="stats_backup_failed">Could not save statistics backup</string>
+    <string name="home_stats_card_title">Your listening</string>
+    <string name="stats_year_summary">%1$d · %2$s</string>
+    <string name="stats_plays_of">%1$d plays · %2$d%%</string>
+    <plurals name="stats_play_count">
+        <item quantity="one">%1$d play</item>
+        <item quantity="other">%1$d plays</item>
+    </plurals>
+    <plurals name="stats_delete_year_message">
+        <item quantity="one">Delete %1$d listen from %2$d? This cannot be undone.</item>
+        <item quantity="other">Delete %1$d listens from %2$d? This cannot be undone.</item>
+    </plurals>
 </resources>

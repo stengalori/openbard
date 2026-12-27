@@ -20,7 +20,8 @@ internal data class QueueEntry(
     val mediaId: String,
     val title: String,
     val artist: String,
-    val songId: Long?,
+    val sourceUrl: String,
+    val song: Song?,
 )
 
 @Immutable
@@ -43,7 +44,10 @@ internal data class QueueSnapshot(
 }
 
 @Composable
-internal fun rememberQueueSnapshot(player: Player?): QueueSnapshot {
+internal fun rememberQueueSnapshot(
+    player: Player?,
+    songs: Map<Long, Song>,
+): QueueSnapshot {
     val revision = remember(player) { mutableIntStateOf(0) }
 
     DisposableEffect(player) {
@@ -77,25 +81,26 @@ internal fun rememberQueueSnapshot(player: Player?): QueueSnapshot {
         }
     }
 
-    val snapshot by remember(player) {
+    val snapshot by remember(player, songs) {
         derivedStateOf {
             revision.intValue
-            player.toQueueSnapshot()
+            player.toQueueSnapshot(songs)
         }
     }
     return snapshot
 }
 
-private fun Player?.toQueueSnapshot(): QueueSnapshot {
+private fun Player?.toQueueSnapshot(songs: Map<Long, Song>): QueueSnapshot {
     if (this == null) return QueueSnapshot.Empty
 
     val order = activeQueueOrder()
     val mediaItems = List(mediaItemCount) { getMediaItemAt(it) }
     val entryIds = buildEntryIds(mediaItems)
+    val songsByUrl = songs.values.associateBy { it.sourceUrl }
     val entries =
         order.mapNotNull { index ->
             val mediaItem = mediaItems.getOrNull(index) ?: return@mapNotNull null
-            mediaItem.toQueueEntry(index, entryIds[index])
+            mediaItem.toQueueEntry(index, entryIds[index], songsByUrl)
         }
     return QueueSnapshot(
         entries = entries,
@@ -116,6 +121,7 @@ private fun buildEntryIds(mediaItems: List<MediaItem>): List<String> {
 private fun MediaItem.toQueueEntry(
     playlistIndex: Int,
     id: String,
+    songsByUrl: Map<String, Song>,
 ): QueueEntry =
     QueueEntry(
         id = id,
@@ -123,5 +129,6 @@ private fun MediaItem.toQueueEntry(
         mediaId = mediaId,
         title = mediaMetadata.title?.toString().orEmpty(),
         artist = mediaMetadata.artist?.toString().orEmpty(),
-        songId = mediaId.toLongOrNull(),
+        sourceUrl = mediaId,
+        song = songsByUrl[mediaId],
     )

@@ -68,7 +68,7 @@ fun ArtistDetail(
     artist: Artist,
     onBack: () -> Unit,
     onPlayAll: () -> Unit,
-    onPlayAlbum: (songIds: List<Long>, startSongId: Long) -> Unit,
+    onPlayAlbum: (songUrls: List<String>, startSongUrl: String) -> Unit,
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
 ) {
@@ -93,7 +93,7 @@ private fun ArtistDetailContent(
     artist: Artist,
     onBack: () -> Unit,
     onPlayAll: () -> Unit,
-    onPlayAlbum: (songIds: List<Long>, startSongId: Long) -> Unit,
+    onPlayAlbum: (songUrls: List<String>, startSongUrl: String) -> Unit,
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
 ) {
@@ -133,16 +133,16 @@ private fun ArtistDetailContent(
                 item(key = "album:${album.key}") {
                     AlbumHeader(album)
                 }
-                items(album.songs, key = { song -> "song:${song.id}" }) { song ->
+                items(album.songs, key = { song -> "song:${song.song.sourceUrl}" }) { song ->
                     ArtistSongRow(
                         song = song,
                         supportingArtist =
-                            if (song.id in artist.ownSongIds) {
+                            if (song.song.sourceUrl in artist.ownSongUrls) {
                                 null
                             } else {
                                 song.song.displayArtist()
                             },
-                        onClick = { onPlayAlbum(album.songIds, song.id) },
+                        onClick = { onPlayAlbum(album.songUrls, song.song.sourceUrl) },
                     )
                 }
             }
@@ -156,7 +156,7 @@ private fun ArtistHeader(
     onPlayAll: () -> Unit,
 ) {
     val name = artist.displayName()
-    val songCount = artist.ownSongIds.size
+    val songCount = artist.ownSongUrls.size
 
     Column(
         modifier = Modifier.fillMaxWidth(),

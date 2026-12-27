@@ -28,7 +28,6 @@ class MediaStoreQuery(
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.YEAR,
             MediaStore.Audio.Media.TRACK,
-            MediaStore.Audio.Media.GENRE,
         )
 
     private val queryArgs =
@@ -108,7 +107,6 @@ class MediaStoreQuery(
         val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
         val yearCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR)
         val trackCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
-        val genreCol = cursor.getColumnIndex(MediaStore.Audio.Media.GENRE)
 
         val songs = mutableMapOf<Long, Song>()
         while (cursor.moveToNext()) {
@@ -124,7 +122,6 @@ class MediaStoreQuery(
                     year = cursor.getInt(yearCol),
                     trackNumber = cursor.getInt(trackCol),
                     albumId = albumId,
-                    genre = genreCol.takeIf { it != -1 }?.let(cursor::getString),
                 )
         }
         return songs
