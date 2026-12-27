@@ -444,11 +444,8 @@ private fun QueueSurface(
         QueueScreen(
             songs = state.songs,
             onBack = onBack,
-            onMoveItem = { fromIndex, toIndex ->
-                dispatch(PlayerSaga.PlayerAction.MoveQueueItem(fromIndex, toIndex))
-            },
-            onSetShuffleOrder = { order ->
-                dispatch(PlayerSaga.PlayerAction.SetShuffleOrder(order))
+            onReorder = { fromIndex, toIndex ->
+                dispatch(PlayerSaga.PlayerAction.ReorderQueue(fromIndex, toIndex))
             },
             onRemoveItem = { playlistIndex ->
                 dispatch(PlayerSaga.PlayerAction.RemoveQueueItem(playlistIndex))

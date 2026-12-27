@@ -73,70 +73,53 @@ private class QueueDragState {
     var draggedId by mutableStateOf<String?>(null)
         private set
 
-    private var draggedWasPast by mutableStateOf(false)
-
     val isDragging: Boolean get() = draggedId != null
 
     fun start(
         entry: QueueEntry,
         entries: List<QueueEntry>,
-        isPast: Boolean,
     ) {
         dragPreview = entries
         draggedId = entry.id
-        draggedWasPast = isPast
     }
 
     fun move(
-        fromIndex: Int,
         targetIndex: Int,
         currentEntryId: String?,
     ): Boolean {
-        val entries = dragPreview ?: return false
-
-        val dragged = entries.getOrNull(fromIndex)
-        val current = entries.indexOfFirst { it.id == currentEntryId }
-        val validTarget =
-            targetIndex in entries.indices &&
-                fromIndex != targetIndex &&
-                dragged?.id != currentEntryId
-        val canCross = draggedWasPast || (current >= 0 && targetIndex > current)
-        val canMove = dragged != null && validTarget && canCross
-        if (canMove) {
-            dragPreview =
-                entries.toMutableList().apply {
-                    add(targetIndex, removeAt(fromIndex))
-                }
+        val entries = dragPreview
+        val draggedId = draggedId
+        val moved =
+            if (entries != null && draggedId != null) {
+                entries.moveEntry(draggedId, targetIndex, currentEntryId)
+            } else {
+                null
+            }
+        if (moved != null) {
+            dragPreview = moved
         }
-        return canMove
+        return moved != null
     }
 
     fun finish(
         snapshot: QueueSnapshot,
-        onMoveItem: (fromIndex: Int, toIndex: Int) -> Unit,
-        onSetShuffleOrder: (List<Int>) -> Unit,
+        onReorder: (fromIndex: Int, toIndex: Int) -> Unit,
     ) {
         val draggedId = draggedId
         val entries = dragPreview
-        if (draggedId != null && entries != null) {
-            val dragged = entries.firstOrNull { it.id == draggedId }
-            val changed = entries.map { it.id } != snapshot.entries.map { it.id }
-            if (dragged != null && changed) {
-                if (snapshot.shuffleEnabled) {
-                    onSetShuffleOrder(entries.map { it.playlistIndex })
-                } else {
-                    val target = entries.indexOfFirst { it.id == draggedId }
-                    onMoveItem(dragged.playlistIndex, target)
-                }
-            } else {
-                dragPreview = null
-            }
-        }
         this.draggedId = null
+        if (draggedId == null || entries == null) return
+        val fromIndex = snapshot.entries.indexOfFirst { it.id == draggedId }
+        val toIndex = entries.indexOfFirst { it.id == draggedId }
+        if (fromIndex >= 0 && toIndex >= 0 && fromIndex != toIndex) {
+            onReorder(fromIndex, toIndex)
+        } else {
+            dragPreview = null
+        }
     }
 
-    fun sync(entries: List<QueueEntry>) {
-        if (draggedId == null && dragPreview?.map { it.id } == entries.map { it.id }) {
+    fun sync() {
+        if (draggedId == null) {
             dragPreview = null
         }
     }
@@ -151,8 +134,7 @@ private class QueueActions(
     private val haptics: State<HapticFeedback>,
     private val onPlay: State<(Int) -> Unit>,
     private val onRemove: State<(Int) -> Unit>,
-    private val onMove: State<(Int, Int) -> Unit>,
-    private val onSetShuffleOrder: State<(List<Int>) -> Unit>,
+    private val onReorder: State<(Int, Int) -> Unit>,
 ) {
     fun play(id: String) {
         val entry = snapshot.value.entries.firstOrNull { it.id == id } ?: return
@@ -164,19 +146,16 @@ private class QueueActions(
         onRemove.value(entry.playlistIndex)
     }
 
-    fun startDrag(
-        id: String,
-        isPast: Boolean,
-    ) {
+    fun startDrag(id: String) {
         val currentEntries = entries.value
         val entry = currentEntries.firstOrNull { it.id == id } ?: return
         haptics.value.performHapticFeedback(HapticFeedbackType.LongPress)
-        dragState.start(entry, currentEntries, isPast)
+        dragState.start(entry, currentEntries)
     }
 
     fun finishDrag(id: String) {
         if (dragState.draggedId == id) {
-            dragState.finish(snapshot.value, onMove.value, onSetShuffleOrder.value)
+            dragState.finish(snapshot.value, onReorder.value)
         }
     }
 }
@@ -218,8 +197,7 @@ private class QueueItemState(
 fun QueueScreen(
     songs: Map<Long, Song>,
     onBack: () -> Unit,
-    onMoveItem: (fromIndex: Int, toIndex: Int) -> Unit,
-    onSetShuffleOrder: (List<Int>) -> Unit,
+    onReorder: (fromIndex: Int, toIndex: Int) -> Unit,
     onRemoveItem: (playlistIndex: Int) -> Unit,
     onPlayItem: (playlistIndex: Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -232,8 +210,7 @@ fun QueueScreen(
         snapshot = snapshot,
         songs = songs,
         onBack = onBack,
-        onMoveItem = onMoveItem,
-        onSetShuffleOrder = onSetShuffleOrder,
+        onReorder = onReorder,
         onRemoveItem = onRemoveItem,
         onPlayItem = onPlayItem,
         modifier = modifier,
@@ -245,8 +222,7 @@ private fun QueueContent(
     snapshot: QueueSnapshot,
     songs: Map<Long, Song>,
     onBack: () -> Unit,
-    onMoveItem: (fromIndex: Int, toIndex: Int) -> Unit,
-    onSetShuffleOrder: (List<Int>) -> Unit,
+    onReorder: (fromIndex: Int, toIndex: Int) -> Unit,
     onRemoveItem: (playlistIndex: Int) -> Unit,
     onPlayItem: (playlistIndex: Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -257,7 +233,7 @@ private fun QueueContent(
     val haptics = LocalHapticFeedback.current
 
     LaunchedEffect(snapshot.entries) {
-        dragState.sync(snapshot.entries)
+        dragState.sync()
     }
 
     val entries = dragState.dragPreview ?: snapshot.entries
@@ -275,9 +251,8 @@ private fun QueueContent(
         rememberReorderableLazyListState(
             lazyListState = lazyListState,
             scrollThresholdPadding = PaddingValues(bottom = ListBottomPadding),
-        ) { from, to ->
-            val moved = dragState.move(from.index, to.index, currentEntryId)
-            if (moved) {
+        ) { _, to ->
+            if (dragState.move(to.index, currentEntryId)) {
                 haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
             }
         }
@@ -288,8 +263,7 @@ private fun QueueContent(
     val latestHaptics = rememberUpdatedState(haptics)
     val latestOnPlay = rememberUpdatedState(onPlayItem)
     val latestOnRemove = rememberUpdatedState(onRemoveItem)
-    val latestOnMove = rememberUpdatedState(onMoveItem)
-    val latestOnSetShuffleOrder = rememberUpdatedState(onSetShuffleOrder)
+    val latestOnReorder = rememberUpdatedState(onReorder)
     val actions =
         remember(dragState) {
             QueueActions(
@@ -299,8 +273,7 @@ private fun QueueContent(
                 haptics = latestHaptics,
                 onPlay = latestOnPlay,
                 onRemove = latestOnRemove,
-                onMove = latestOnMove,
-                onSetShuffleOrder = latestOnSetShuffleOrder,
+                onReorder = latestOnReorder,
             )
         }
 
@@ -378,12 +351,11 @@ private fun LazyItemScope.QueueItem(
     ReorderableItem(
         state = reorderState,
         key = holder.id,
-        enabled = !model.isCurrent,
     ) { isDraggingItem ->
         val handleModifier =
             Modifier.longPressDraggableHandle(
                 enabled = !model.isCurrent,
-                onDragStarted = { actions.startDrag(model.id, model.isPast) },
+                onDragStarted = { actions.startDrag(model.id) },
                 onDragStopped = { actions.finishDrag(model.id) },
             )
 
@@ -505,7 +477,6 @@ private val PreviewSnapshot =
                 )
             },
         currentPlaylistIndex = 1,
-        shuffleEnabled = false,
     )
 
 @Composable
@@ -519,8 +490,7 @@ private fun Preview() {
             snapshot = PreviewSnapshot,
             songs = PreviewSongs.mapIndexed { index, song -> (index + 1).toLong() to song }.toMap(),
             onBack = {},
-            onMoveItem = { _, _ -> },
-            onSetShuffleOrder = {},
+            onReorder = { _, _ -> },
             onRemoveItem = {},
             onPlayItem = {},
         )

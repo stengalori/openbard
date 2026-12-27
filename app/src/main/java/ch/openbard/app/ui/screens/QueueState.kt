@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import ch.openbard.app.player.activeQueueOrder
 import ch.openbard.app.redux.Song
 
 @Immutable
@@ -36,10 +35,9 @@ internal data class QueueRowModel(
 internal data class QueueSnapshot(
     val entries: List<QueueEntry>,
     val currentPlaylistIndex: Int,
-    val shuffleEnabled: Boolean,
 ) {
     companion object {
-        val Empty = QueueSnapshot(emptyList(), C.INDEX_UNSET, false)
+        val Empty = QueueSnapshot(emptyList(), C.INDEX_UNSET)
     }
 }
 
@@ -90,18 +88,15 @@ internal fun rememberQueueSnapshot(player: Player?): QueueSnapshot {
 private fun Player?.toQueueSnapshot(): QueueSnapshot {
     if (this == null) return QueueSnapshot.Empty
 
-    val order = activeQueueOrder()
     val mediaItems = List(mediaItemCount) { getMediaItemAt(it) }
     val entryIds = buildEntryIds(mediaItems)
     val entries =
-        order.mapNotNull { index ->
-            val mediaItem = mediaItems.getOrNull(index) ?: return@mapNotNull null
+        mediaItems.mapIndexed { index, mediaItem ->
             mediaItem.toQueueEntry(index, entryIds[index])
         }
     return QueueSnapshot(
         entries = entries,
         currentPlaylistIndex = currentMediaItemIndex,
-        shuffleEnabled = shuffleModeEnabled,
     )
 }
 

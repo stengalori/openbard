@@ -13,14 +13,16 @@ import androidx.media3.session.SessionToken
 import ch.openbard.app.player.PlaybackPreferences
 import ch.openbard.app.player.PlaybackService
 import ch.openbard.app.player.QueueEditor
-import ch.openbard.app.player.QueueLoader
+import ch.openbard.app.player.QueueSession
 import ch.openbard.app.redux.AppState
 import ch.smoca.redux.Action
 import ch.smoca.redux.sagas.Saga
 import com.google.common.util.concurrent.MoreExecutors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 
 @Suppress("TooManyFunctions")
 class PlayerSaga(
@@ -54,13 +56,9 @@ class PlayerSaga(
 
         data object CycleRepeatMode : PlayerAction()
 
-        data class MoveQueueItem(
+        data class ReorderQueue(
             val fromIndex: Int,
             val toIndex: Int,
-        ) : PlayerAction()
-
-        data class SetShuffleOrder(
-            val order: List<Int>,
         ) : PlayerAction()
 
         data class RemoveQueueItem(
@@ -78,11 +76,13 @@ class PlayerSaga(
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val queueEditor = QueueEditor()
-    private val queueLoader = QueueLoader(queueEditor)
+    private val queueSession = QueueSession(queueEditor)
     private var controller: MediaController? = null
     private val mutablePlayer = MutableStateFlow<Player?>(null)
+    private val mutableShuffleEnabled = MutableStateFlow(playbackPreferences.shuffleEnabled)
 
     val player: StateFlow<Player?> = mutablePlayer.asStateFlow()
+    val shuffleEnabled: StateFlow<Boolean> = mutableShuffleEnabled.asStateFlow()
 
     init {
         val playbackService = Intent(context, PlaybackService::class.java)
@@ -97,7 +97,7 @@ class PlayerSaga(
                     .onSuccess { mediaController ->
                         controller = mediaController
                         mediaController.addListener(this)
-                        mediaController.shuffleModeEnabled = playbackPreferences.shuffleEnabled
+                        mediaController.shuffleModeEnabled = false
                         mediaController.repeatMode = playbackPreferences.repeatMode
                         mutablePlayer.value = mediaController
                     }.onFailure { error ->
@@ -113,30 +113,10 @@ class PlayerSaga(
         oldState: AppState,
         newState: AppState,
     ) {
-        val queueCommand = action.toQueueCommand(queueEditor)
-        if (queueCommand != null) {
-            withController(queueCommand)
-            return
-        }
+        if (handleQueueAction(action, newState)) return
+        if (handleQueueMutation(action)) return
 
         when (action) {
-            is PlayerAction.PlaySongs ->
-                withController { controller ->
-                    queueLoader.playSongs(
-                        controller = controller,
-                        songIds = action.songIds,
-                        startSongId = action.startSongId,
-                        songs = newState.songs,
-                    )
-                }
-            is PlayerAction.PlayAllSongs ->
-                withController { controller ->
-                    queueLoader.playAllSongs(
-                        controller = controller,
-                        songIds = action.songIds,
-                        songs = newState.songs,
-                    )
-                }
             PlayerAction.TogglePlayPause ->
                 withController { controller ->
                     if (controller.isPlaying) controller.pause() else controller.play()
@@ -145,11 +125,6 @@ class PlayerSaga(
             is PlayerAction.SeekTo -> withController { it.seekTo(action.whereTo) }
             PlayerAction.SeekToNext -> withController { it.seekToNextMediaItem() }
             PlayerAction.SeekToPrevious -> withController { it.seekToPreviousMediaItem() }
-            is PlayerAction.SetShuffleMode -> {
-                playbackPreferences.shuffleEnabled = action.enabled
-                withController { it.shuffleModeEnabled = action.enabled }
-            }
-
             PlayerAction.CycleRepeatMode ->
                 withController { controller ->
                     val nextMode = nextRepeatMode(controller.repeatMode)
@@ -159,8 +134,80 @@ class PlayerSaga(
 
             PlayerAction.Stop -> stop()
             PlayerAction.Release -> release()
-            else -> Unit
+            else -> {
+                val queueCommand = action.toQueueCommand(queueEditor)
+                if (queueCommand != null) {
+                    withController(queueCommand)
+                }
+            }
         }
+    }
+
+    private suspend fun handleQueueAction(
+        action: Action,
+        newState: AppState,
+    ): Boolean =
+        when (action) {
+            is PlayerAction.PlaySongs -> {
+                val prepared =
+                    withContext(Dispatchers.Default) {
+                        queueSession.preparePlaySongs(
+                            songIds = action.songIds,
+                            startSongId = action.startSongId,
+                            songs = newState.songs,
+                            shuffleEnabled = mutableShuffleEnabled.value,
+                        )
+                    }
+                if (prepared != null) {
+                    withController { controller -> queueSession.play(controller, prepared) }
+                }
+                true
+            }
+            is PlayerAction.PlayAllSongs -> {
+                val prepared =
+                    withContext(Dispatchers.Default) {
+                        queueSession.preparePlayAll(
+                            songIds = action.songIds,
+                            songs = newState.songs,
+                            shuffleEnabled = mutableShuffleEnabled.value,
+                        )
+                    }
+                if (prepared != null) {
+                    withController { controller -> queueSession.play(controller, prepared) }
+                }
+                true
+            }
+            else -> false
+        }
+
+    private fun handleQueueMutation(action: Action): Boolean {
+        when (action) {
+            is PlayerAction.SetShuffleMode -> updateShuffleMode(action.enabled)
+            is PlayerAction.ReorderQueue ->
+                withController { controller ->
+                    queueSession.reorder(
+                        controller = controller,
+                        fromIndex = action.fromIndex,
+                        toIndex = action.toIndex,
+                        shuffleEnabled = mutableShuffleEnabled.value,
+                    )
+                }
+            is PlayerAction.RemoveQueueItem ->
+                withController { controller ->
+                    queueSession.remove(controller, action.playlistIndex)
+                }
+            else -> return false
+        }
+        return true
+    }
+
+    private fun updateShuffleMode(enabled: Boolean) {
+        val previous = mutableShuffleEnabled.value
+        if (previous == enabled) return
+
+        playbackPreferences.shuffleEnabled = enabled
+        mutableShuffleEnabled.value = enabled
+        withController { controller -> queueSession.setShuffleMode(controller, enabled) }
     }
 
     private fun nextRepeatMode(current: Int): Int =
@@ -185,6 +232,7 @@ class PlayerSaga(
         withController { controller ->
             controller.stop()
             controller.clearMediaItems()
+            queueSession.clear()
         }
     }
 
@@ -200,7 +248,9 @@ class PlayerSaga(
     }
 
     override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
-        playbackPreferences.shuffleEnabled = shuffleModeEnabled
+        if (!shuffleModeEnabled) return
+        controller?.shuffleModeEnabled = false
+        updateShuffleMode(true)
     }
 
     override fun onRepeatModeChanged(repeatMode: Int) {
