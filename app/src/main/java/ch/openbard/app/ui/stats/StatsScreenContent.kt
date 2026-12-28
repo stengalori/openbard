@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -61,7 +59,6 @@ fun StatsScreen(
     onRequestDeleteYear: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val heroArtwork = summary.topSongs.firstOrNull()?.artwork
     Column(
         modifier =
             modifier.fillMaxSize(),
@@ -77,23 +74,6 @@ fun StatsScreen(
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
-            Column(
-                modifier =
-                    Modifier
-                        .widthIn(max = MaxContentWidth)
-                        .fillMaxWidth()
-                        .padding(
-                            start = ScreenPadding,
-                            end = ScreenPadding,
-                            top = ScreenTopPadding,
-                        ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                HeroArtwork(song = heroArtwork)
-                Spacer(Modifier.height(HeroSpacing))
-                HeroSummary(summary = summary, modifier = Modifier.fillMaxWidth())
-            }
-            Spacer(Modifier.height(HeroSpacing))
             AnimatedContent(
                 targetState = summary,
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -169,6 +149,12 @@ private fun LazyListScope.statsSections(
     summary: StatsSummary,
     onRequestDeleteYear: (Int) -> Unit,
 ) {
+    item(key = "hero") {
+        Hero(
+            summary = summary,
+            modifier = Modifier.fillMaxWidth().padding(top = ScreenTopPadding),
+        )
+    }
     item(key = "artists-title") {
         SectionTitle(stringResource(R.string.stats_top_artists))
     }

@@ -65,7 +65,7 @@ fun Stats(
         remember(listens, songs, effectiveYear, statsRepository) {
             statsRepository.summary(listens = listens, library = songs, year = effectiveYear)
         }
-    val heroArtwork = summary.topSongs.firstOrNull()?.artwork
+    val heroArtwork = summary.topArtists.maxByOrNull { it.plays }?.artwork
     ArtworkTheme(
         uri = heroArtwork?.sourceUrl,
         albumId = heroArtwork?.albumId ?: 0L,

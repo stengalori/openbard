@@ -36,9 +36,22 @@ private const val PLAYER_ARTWORK_SIZE_PX = 512
 private const val HERO_COUNT_DURATION_MS = 900
 private val CountGap = 4.dp
 private val HeroArtMaxSize = 280.dp
+private val HeroSpacing = 16.dp
 
 @Composable
-internal fun HeroArtwork(
+internal fun Hero(
+    summary: StatsSummary,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        HeroArtwork(song = summary.topArtists.maxByOrNull { it.plays }?.artwork)
+        Spacer(Modifier.height(HeroSpacing))
+        HeroSummary(summary = summary)
+    }
+}
+
+@Composable
+private fun HeroArtwork(
     song: Song?,
     modifier: Modifier = Modifier,
 ) {
@@ -58,7 +71,7 @@ internal fun HeroArtwork(
 }
 
 @Composable
-internal fun HeroSummary(
+private fun HeroSummary(
     summary: StatsSummary,
     modifier: Modifier = Modifier,
 ) {
@@ -105,9 +118,9 @@ internal fun HeroSummary(
 @Preview
 @PreviewLightDark
 @PreviewDynamicColors
-private fun HeroSummaryPreview() {
+private fun HeroPreview() {
     OpenBardTheme {
-        HeroSummary(
+        Hero(
             summary =
                 StatsSummary(
                     period = allTimePeriod(),
