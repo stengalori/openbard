@@ -1,6 +1,7 @@
 package ch.openbard.app.player
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.media3.common.Player
 
 /**
@@ -25,9 +26,9 @@ class PlaybackPreferences(
         get() = preferences.getBoolean(KEY_SHUFFLE_ENABLED, false)
         set(value) {
             preferences
-                .edit()
-                .putBoolean(KEY_SHUFFLE_ENABLED, value)
-                .apply()
+                .edit {
+                    putBoolean(KEY_SHUFFLE_ENABLED, value)
+                }
         }
 
     var repeatMode: Int
@@ -39,9 +40,9 @@ class PlaybackPreferences(
         set(value) {
             val validMode = value.takeIf(::isValidRepeatMode) ?: Player.REPEAT_MODE_OFF
             preferences
-                .edit()
-                .putInt(KEY_REPEAT_MODE, validMode)
-                .apply()
+                .edit {
+                    putInt(KEY_REPEAT_MODE, validMode)
+                }
         }
 
     private fun isValidRepeatMode(mode: Int): Boolean =

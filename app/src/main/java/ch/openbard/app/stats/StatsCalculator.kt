@@ -30,7 +30,7 @@ private fun rankArtists(
 ): List<RankedItem> =
     listens
         .groupBy { it.artist.trim() }
-        .map { (key, records) ->
+        .map { [key, records] ->
             val newest = records.last()
             RankedItem(
                 key = key,
@@ -49,9 +49,10 @@ private fun rankSongs(
     library: Map<String, Song>,
 ): List<RankedSong> =
     listens
+        .asSequence()
         .filter { it.sourceUrl.isNotBlank() }
         .groupBy { it.sourceUrl }
-        .map { (sourceUrl, records) ->
+        .map { [sourceUrl, records] ->
             val newest = records.last()
             RankedSong(
                 sourceUrl = sourceUrl,
@@ -64,6 +65,7 @@ private fun rankSongs(
             )
         }.sortedWith(compareByDescending<RankedSong> { it.plays }.thenByDescending { it.totalMs })
         .take(TOP_SONG_LIMIT)
+        .toList()
 
 private fun rankByPlays(): Comparator<RankedItem> =
     compareByDescending<RankedItem> { it.plays }

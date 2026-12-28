@@ -33,6 +33,7 @@ import ch.openbard.app.extensions.toHoursMinutes
 import ch.openbard.app.model.ListenRecord
 import ch.openbard.app.model.Song
 import ch.openbard.app.stats.StatsSummary
+import ch.openbard.app.ui.LocalAppTime
 import ch.openbard.app.ui.LocalStatsRepository
 import ch.openbard.app.ui.theme.OpenBardTheme
 import kotlin.time.DurationUnit
@@ -54,9 +55,13 @@ fun Home(
     modifier: Modifier = Modifier,
 ) {
     val statsRepository = LocalStatsRepository.current
+    val appTime = LocalAppTime.current
+    val year = remember(appTime) { appTime.currentYear() }
     val summary =
-        remember(listens, songs, statsRepository) {
-            statsRepository.currentYearSummary(listens, songs)
+        remember(listens, songs, year, statsRepository) {
+            statsRepository
+                .summary(listens = listens, library = songs, year = year)
+                .takeIf { it.totalPlays > 0 }
         }
     HomeContent(
         summary = summary,

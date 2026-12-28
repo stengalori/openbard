@@ -20,7 +20,7 @@ import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -32,6 +32,7 @@ import ch.openbard.app.model.ListenRecord
 import ch.openbard.app.model.Song
 import ch.openbard.app.redux.reducers.StatsReducer
 import ch.openbard.app.stats.StatsSummary
+import ch.openbard.app.ui.LocalAppTime
 import ch.openbard.app.ui.LocalStatsRepository
 import ch.openbard.app.ui.stats.StatsScreen
 import ch.openbard.app.ui.theme.ArtworkTheme
@@ -50,12 +51,14 @@ fun Stats(
     modifier: Modifier = Modifier,
 ) {
     val statsRepository = LocalStatsRepository.current
+    val appTime = LocalAppTime.current
+    val currentYear = remember(appTime) { appTime.currentYear() }
     val years = remember(listens, statsRepository) { statsRepository.availableYears(listens) }
-    var selectedYear by rememberSaveable { mutableStateOf(NO_YEAR_SELECTION) }
+    var selectedYear by rememberSaveable { mutableIntStateOf(NO_YEAR_SELECTION) }
     val effectiveYear =
-        when {
-            selectedYear == NO_YEAR_SELECTION -> null
-            selectedYear in years -> selectedYear
+        when (selectedYear) {
+            NO_YEAR_SELECTION -> currentYear.takeIf { it in years }
+            in years -> selectedYear
             else -> years.firstOrNull()
         }
     val summary: StatsSummary =

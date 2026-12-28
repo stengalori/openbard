@@ -26,11 +26,7 @@ class PermissionsReducer : Reducer<AppState> {
                         state.permissions.copy(
                             canReadMediaAudio = action.isGranted,
                             hasRequestedReadMediaAudio =
-                                if (action.isGranted) {
-                                    false
-                                } else {
-                                    state.permissions.hasRequestedReadMediaAudio
-                                },
+                                !action.isGranted && state.permissions.hasRequestedReadMediaAudio,
                         ),
                 )
 

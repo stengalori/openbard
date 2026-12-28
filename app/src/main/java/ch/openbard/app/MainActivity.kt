@@ -23,7 +23,7 @@ import ch.openbard.app.redux.AppState
 import ch.openbard.app.redux.PersistState
 import ch.openbard.app.redux.reducers.PermissionsReducer
 import ch.openbard.app.redux.sagas.SongsFinderSaga
-import ch.openbard.app.stats.StatsRepository
+import ch.openbard.app.ui.LocalAppTime
 import ch.openbard.app.ui.LocalMediaPlayer
 import ch.openbard.app.ui.LocalStatsRepository
 import ch.openbard.app.ui.navigation.AppNavigation
@@ -75,7 +75,8 @@ class MainActivity : ComponentActivity() {
                 ) {
                     CompositionLocalProvider(
                         LocalMediaPlayer provides mediaPlayer,
-                        LocalStatsRepository provides StatsRepository.system(),
+                        LocalAppTime provides application.appTime,
+                        LocalStatsRepository provides application.statsRepository,
                     ) {
                         AppNavigation(
                             state = state,

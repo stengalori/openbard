@@ -5,7 +5,6 @@ import ch.openbard.app.model.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 
@@ -95,24 +94,37 @@ class StatsCalculatorTest {
     }
 
     @Test
-    fun `repository uses the injected clock and zone`() {
-        val clock = Clock.fixed(Instant.parse("2025-03-01T00:00:00Z"), utc)
-        val repository = StatsRepository(clock, utc)
-        val listens = listOf(record("a", "Artist", clock.millis()))
+    fun `repository summarizes the requested year in its zone`() {
+        val repository = StatsRepository(utc)
+        val listenedAt = Instant.parse("2025-03-01T00:00:00Z").toEpochMilli()
+        val listens = listOf(record("a", "Artist", listenedAt))
 
-        val summary = repository.currentYearSummary(listens, emptyMap())
+        val summary = repository.summary(listens, emptyMap(), year = 2025)
 
-        assertEquals(2025, summary?.period?.year)
-        assertEquals(1, summary?.totalPlays)
+        assertEquals(2025, summary.period.year)
+        assertEquals(1, summary.totalPlays)
     }
 
     @Test
-    fun `repository returns null when the current year has no plays`() {
-        val clock = Clock.fixed(Instant.parse("2025-03-01T00:00:00Z"), utc)
-        val repository = StatsRepository(clock, utc)
+    fun `repository year summary is empty when that year has no plays`() {
+        val repository = StatsRepository(utc)
         val lastYear = Instant.parse("2024-01-01T00:00:00Z").toEpochMilli()
         val listens = listOf(record("a", "Artist", lastYear))
 
-        assertEquals(null, repository.currentYearSummary(listens, emptyMap()))
+        val summary = repository.summary(listens, emptyMap(), year = 2025)
+
+        assertEquals(0, summary.totalPlays)
+    }
+
+    @Test
+    fun `repository without a year summarizes all time`() {
+        val repository = StatsRepository(utc)
+        val lastYear = Instant.parse("2024-01-01T00:00:00Z").toEpochMilli()
+        val listens = listOf(record("a", "Artist", lastYear))
+
+        val summary = repository.summary(listens, emptyMap(), year = null)
+
+        assertEquals(1, summary.totalPlays)
+        assertTrue(summary.period.year == null)
     }
 }

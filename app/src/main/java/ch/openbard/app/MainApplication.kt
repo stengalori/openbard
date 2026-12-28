@@ -13,15 +13,21 @@ import ch.openbard.app.redux.reducers.SongsReducer
 import ch.openbard.app.redux.reducers.StatsReducer
 import ch.openbard.app.redux.sagas.PlayerSaga
 import ch.openbard.app.redux.sagas.SongsFinderSaga
+import ch.openbard.app.stats.StatsRepository
+import ch.openbard.app.time.AppTime
 import ch.smoca.redux.Store
 import java.io.File
 
 class MainApplication : Application() {
     internal lateinit var store: Store<AppState>
     internal lateinit var playerSaga: PlayerSaga
+    internal lateinit var appTime: AppTime
+    internal lateinit var statsRepository: StatsRepository
 
     override fun onCreate() {
         super.onCreate()
+        appTime = AppTime()
+        statsRepository = StatsRepository(appTime.zone)
         val stateStore = StateStore(File(filesDir, AppState.FILE_NAME))
         playerSaga = PlayerSaga(this, PlaybackPreferences(this))
         store =
