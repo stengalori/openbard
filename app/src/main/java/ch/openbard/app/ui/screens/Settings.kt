@@ -167,11 +167,15 @@ private fun MusicAccessRow(
     val supporting =
         stringResource(
             when (state) {
-                MusicAccessState.Granted ->
+                MusicAccessState.Granted -> {
                     R.string.settings_music_access_granted
+                }
+
                 MusicAccessState.Requestable,
                 MusicAccessState.Denied,
-                -> R.string.settings_music_access_denied
+                -> {
+                    R.string.settings_music_access_denied
+                }
             },
         )
     val actionLabel: String? =

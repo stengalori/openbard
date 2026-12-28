@@ -145,6 +145,7 @@ class PlayerSaga(
                 }
                 true
             }
+
             is PlayerAction.PlayAllSongs -> {
                 val prepared =
                     withContext(Dispatchers.Default) {
@@ -158,54 +159,83 @@ class PlayerSaga(
                 }
                 true
             }
-            else -> false
+
+            else -> {
+                false
+            }
         }
 
     private fun handleQueueMutation(action: Action): Boolean {
         when (action) {
-            is PlayerAction.ReorderQueue ->
+            is PlayerAction.ReorderQueue -> {
                 withController { controller ->
                     queueSession.reorder(controller, action.fromIndex, action.toIndex)
                 }
-            is PlayerAction.RemoveQueueItem ->
+            }
+
+            is PlayerAction.RemoveQueueItem -> {
                 withController { controller ->
                     queueSession.remove(controller, action.playlistIndex)
                 }
-            else -> return false
+            }
+
+            else -> {
+                return false
+            }
         }
         return true
     }
 
     private fun handleTransportAction(action: Action) {
         when (action) {
-            PlayerAction.TogglePlayPause ->
+            PlayerAction.TogglePlayPause -> {
                 withController { controller ->
                     if (controller.isPlaying) controller.pause() else controller.play()
                 }
+            }
 
-            is PlayerAction.SeekTo -> withController { it.seekTo(action.whereTo) }
-            PlayerAction.SeekToNext -> withController { it.seekToNextMediaItem() }
-            PlayerAction.SeekToPrevious -> withController { it.seekToPreviousMediaItem() }
+            is PlayerAction.SeekTo -> {
+                withController { it.seekTo(action.whereTo) }
+            }
+
+            PlayerAction.SeekToNext -> {
+                withController { it.seekToNextMediaItem() }
+            }
+
+            PlayerAction.SeekToPrevious -> {
+                withController { it.seekToPreviousMediaItem() }
+            }
+
             is PlayerAction.SetShuffleMode -> {
                 playbackPreferences.shuffleEnabled = action.enabled
                 withController { it.shuffleModeEnabled = action.enabled }
             }
 
-            PlayerAction.CycleRepeatMode ->
+            PlayerAction.CycleRepeatMode -> {
                 withController { controller ->
                     val nextMode = nextRepeatMode(controller.repeatMode)
                     playbackPreferences.repeatMode = nextMode
                     controller.repeatMode = nextMode
                 }
+            }
 
-            is PlayerAction.PlayQueueItem ->
+            is PlayerAction.PlayQueueItem -> {
                 withController { controller ->
                     queueEditor.play(controller, action.playlistIndex)
                 }
+            }
 
-            PlayerAction.Stop -> stop()
-            PlayerAction.Release -> release()
-            else -> Unit
+            PlayerAction.Stop -> {
+                stop()
+            }
+
+            PlayerAction.Release -> {
+                release()
+            }
+
+            else -> {
+                Unit
+            }
         }
     }
 

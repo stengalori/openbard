@@ -24,13 +24,19 @@ class SongsReducer : Reducer<AppState> {
         state: AppState,
     ): AppState =
         when (action) {
-            is SongsAction.UpdateLastScan -> state.copy(lastScannedAt = action.lastScannedAt)
-            is SongsAction.UpdateSongs ->
+            is SongsAction.UpdateLastScan -> {
+                state.copy(lastScannedAt = action.lastScannedAt)
+            }
+
+            is SongsAction.UpdateSongs -> {
                 state.copy(
                     songs =
                         (state.songs + action.songs).filterKeys { it in action.validUrls },
                 )
+            }
 
-            else -> state
+            else -> {
+                state
+            }
         }
 }

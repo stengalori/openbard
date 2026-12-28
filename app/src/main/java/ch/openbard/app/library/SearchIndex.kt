@@ -65,8 +65,14 @@ internal fun normalizeSearchText(value: String): String {
 
     normalized.forEach { character ->
         when {
-            character.isCombiningMark() -> Unit
-            character.isWhitespace() -> pendingSpace = result.isNotEmpty()
+            character.isCombiningMark() -> {
+                Unit
+            }
+
+            character.isWhitespace() -> {
+                pendingSpace = result.isNotEmpty()
+            }
+
             else -> {
                 if (pendingSpace) {
                     result.append(' ')
@@ -91,5 +97,6 @@ private fun Char.isCombiningMark(): Boolean =
         Character.COMBINING_SPACING_MARK.toInt(),
         Character.ENCLOSING_MARK.toInt(),
         -> true
+
         else -> false
     }

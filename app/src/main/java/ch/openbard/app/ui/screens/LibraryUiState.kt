@@ -19,11 +19,21 @@ sealed interface LibraryUiState {
 
 internal fun AppState.toLibraryUiState(): LibraryUiState =
     when {
-        songs.isNotEmpty() -> LibraryUiState.Ready(songs)
-        !permissions.canReadMediaAudio ->
+        songs.isNotEmpty() -> {
+            LibraryUiState.Ready(songs)
+        }
+
+        !permissions.canReadMediaAudio -> {
             LibraryUiState.PermissionRequired(
                 canRequestPermission = permissions.canRequestReadMediaAudio,
             )
-        lastScannedAt == 0L -> LibraryUiState.Loading
-        else -> LibraryUiState.Empty
+        }
+
+        lastScannedAt == 0L -> {
+            LibraryUiState.Loading
+        }
+
+        else -> {
+            LibraryUiState.Empty
+        }
     }

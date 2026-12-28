@@ -23,20 +23,24 @@ class FavouritesReducer : Reducer<AppState> {
         state: AppState,
     ): AppState =
         when (action) {
-            is FavouritesAction.AddToFavourites ->
+            is FavouritesAction.AddToFavourites -> {
                 if (action.songUrl in state.favourites) {
                     state
                 } else {
                     state.copy(favourites = state.favourites + action.songUrl)
                 }
+            }
 
-            is FavouritesAction.RemoveFromFavourites ->
+            is FavouritesAction.RemoveFromFavourites -> {
                 if (action.songUrl in state.favourites) {
                     state.copy(favourites = state.favourites - action.songUrl)
                 } else {
                     state
                 }
+            }
 
-            else -> state
+            else -> {
+                state
+            }
         }
 }

@@ -24,12 +24,13 @@ class StatsReducer : Reducer<AppState> {
         state: AppState,
     ): AppState =
         when (action) {
-            is StatsAction.RecordListen ->
+            is StatsAction.RecordListen -> {
                 state.copy(
                     stats = state.stats.copy(listens = state.stats.listens + action.record),
                 )
+            }
 
-            is StatsAction.DeleteYear ->
+            is StatsAction.DeleteYear -> {
                 state.copy(
                     stats =
                         state.stats.copy(
@@ -40,7 +41,10 @@ class StatsReducer : Reducer<AppState> {
                                 },
                         ),
                 )
+            }
 
-            else -> state
+            else -> {
+                state
+            }
         }
 }

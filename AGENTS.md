@@ -18,7 +18,8 @@ OpenBard is a single-module Android music player (`:app`, package `ch.openbard.a
 - AGP 9.5.3 runs with `android.builtInKotlin=true` and `android.newDsl=true`: do not apply `org.jetbrains.kotlin.android`; use the module's `kotlin {}` block.
 - `compileSdk` is `release(37) { minorApiLevel = 1 }`. Compose 1.13.0 AAR metadata requires at least 37.1, so dropping the `minorApiLevel` breaks `:app:checkDebugAarMetadata`.
 - All versions live in `gradle/libs.versions.toml`; add dependencies there.
-- `app/detekt.yml` uses `allRules = true` with `build.maxIssues: 0`, so any new violation fails the build. `TODO:`, `FIXME:` and `STOPSHIP:` comments are forbidden; magic numbers outside -1/0/1/2 need `@Suppress("MagicNumber")` except in `ui/theme`; max line length is 100.
+- ktlint is 2.x (`io.github.ktlint.core:ktlint-cli`, pinned via `ktlintCli` in `gradle/libs.versions.toml`; the Gradle plugin stays on `org.jlleitschuh.gradle.ktlint`), so positional destructuring with square brackets parses and the default `ktlint_official` style applies (`when-entry-bracing`, `blank-line-between-when-conditions`).
+- detekt is 2.x (`dev.detekt` plugin id, `detekt = "2.0.0-alpha.8"`): `app/detekt.yml` is in the 2.x schema with `config.validation: true`, and `failOnSeverity = Error` replaces the old `build.maxIssues: 0`, so any new violation fails the build. `TODO:`, `FIXME:` and `STOPSHIP:` comments are forbidden; magic numbers outside -1/0/1/2 need `@Suppress("MagicNumber")` except in `ui/theme`; max line length is 100.
 - Composables are exempt from ktlint naming and detekt `LongMethod`/`LongParameterList` rules, so capitalized composable names and long parameter lists are fine.
 
 ## Architecture

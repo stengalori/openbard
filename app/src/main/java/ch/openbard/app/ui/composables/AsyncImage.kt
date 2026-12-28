@@ -55,15 +55,25 @@ internal fun rememberArtwork(
     val initialState =
         remember(sourceUri, albumId, normalizedSize) {
             when {
-                sourceUri == null -> ArtworkState.Unavailable
+                sourceUri == null -> {
+                    ArtworkState.Unavailable
+                }
+
                 else -> {
                     val cached =
                         ArtworkLoader.getCached(sourceUri, albumId, normalizedSize)
                     when {
-                        cached != null -> ArtworkState.Success(cached)
-                        ArtworkLoader.isUnavailable(sourceUri, albumId, normalizedSize) ->
+                        cached != null -> {
+                            ArtworkState.Success(cached)
+                        }
+
+                        ArtworkLoader.isUnavailable(sourceUri, albumId, normalizedSize) -> {
                             ArtworkState.Unavailable
-                        else -> ArtworkState.Loading
+                        }
+
+                        else -> {
+                            ArtworkState.Loading
+                        }
                     }
                 }
             }
@@ -105,21 +115,27 @@ fun AsyncImage(
     showFallback: Boolean = true,
 ) {
     when (val state = rememberArtwork(uri, albumId, requestSizePx)) {
-        ArtworkState.Loading -> if (showFallback) Box(modifier = modifier.fillMaxSize())
-        ArtworkState.Unavailable ->
+        ArtworkState.Loading -> {
+            if (showFallback) Box(modifier = modifier.fillMaxSize())
+        }
+
+        ArtworkState.Unavailable -> {
             if (showFallback) {
                 ArtworkUnavailable(
                     modifier = modifier,
                     seed = albumId.takeIf { it != 0L } ?: uri?.hashCode()?.toLong() ?: 0L,
                 )
             }
-        is ArtworkState.Success ->
+        }
+
+        is ArtworkState.Success -> {
             Image(
                 bitmap = state.image,
                 contentDescription = contentDescription,
                 modifier = modifier,
                 contentScale = ContentScale.Crop,
             )
+        }
     }
 }
 

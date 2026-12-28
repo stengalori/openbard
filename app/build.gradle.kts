@@ -37,9 +37,14 @@ android {
     }
 }
 
+ktlint {
+    version.set(libs.versions.ktlintCli.get())
+}
+
 detekt {
-    buildUponDefaultConfig = true
-    allRules = true
+    buildUponDefaultConfig.set(true)
+    allRules.set(true)
+    failOnSeverity.set(dev.detekt.gradle.extensions.FailOnSeverity.Error)
     config.setFrom("$projectDir/detekt.yml")
 }
 

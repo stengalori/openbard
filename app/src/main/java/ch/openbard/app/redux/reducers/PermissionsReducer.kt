@@ -20,7 +20,7 @@ class PermissionsReducer : Reducer<AppState> {
         if (action !is PermissionsAction) return state
 
         return when (action) {
-            is PermissionsAction.UpdateReadMediaAudio ->
+            is PermissionsAction.UpdateReadMediaAudio -> {
                 state.copy(
                     permissions =
                         state.permissions.copy(
@@ -29,8 +29,9 @@ class PermissionsReducer : Reducer<AppState> {
                                 !action.isGranted && state.permissions.hasRequestedReadMediaAudio,
                         ),
                 )
+            }
 
-            PermissionsAction.MarkReadMediaAudioRequested ->
+            PermissionsAction.MarkReadMediaAudioRequested -> {
                 if (state.permissions.hasRequestedReadMediaAudio) {
                     state
                 } else {
@@ -38,6 +39,7 @@ class PermissionsReducer : Reducer<AppState> {
                         permissions = state.permissions.copy(hasRequestedReadMediaAudio = true),
                     )
                 }
+            }
         }
     }
 }

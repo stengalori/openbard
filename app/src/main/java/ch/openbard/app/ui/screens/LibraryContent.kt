@@ -75,8 +75,11 @@ fun LibraryContent(
             label = "LibraryState",
         ) { state ->
             when (state) {
-                LibraryUiState.Loading -> LibraryLoading(Modifier.fillMaxSize())
-                is LibraryUiState.PermissionRequired ->
+                LibraryUiState.Loading -> {
+                    LibraryLoading(Modifier.fillMaxSize())
+                }
+
+                is LibraryUiState.PermissionRequired -> {
                     ExpressiveEmptyState(
                         title = stringResource(R.string.permission_required_title),
                         supporting =
@@ -111,7 +114,9 @@ fun LibraryContent(
                             }
                         },
                     )
-                LibraryUiState.Empty ->
+                }
+
+                LibraryUiState.Empty -> {
                     ExpressiveEmptyState(
                         title = stringResource(R.string.no_songs_title),
                         supporting = stringResource(R.string.no_songs_supporting),
@@ -119,7 +124,11 @@ fun LibraryContent(
                         shape = EmptyStateShape.Cookie,
                         modifier = Modifier.fillMaxSize(),
                     )
-                is LibraryUiState.Ready -> ready(state.songs)
+                }
+
+                is LibraryUiState.Ready -> {
+                    ready(state.songs)
+                }
             }
         }
     }
