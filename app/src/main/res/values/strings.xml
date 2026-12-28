@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Open Bard</string>
+    <string name="widget_nothing_playing">Nothing is playing</string>
+    <string name="widget_label">Now playing</string>
     <string name="previous">Previous</string>
     <string name="next">Next</string>
     <string name="shuffle">Shuffle</string>

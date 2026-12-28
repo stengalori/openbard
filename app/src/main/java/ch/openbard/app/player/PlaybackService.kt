@@ -1,10 +1,12 @@
 package ch.openbard.app.player
 
+import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
@@ -13,12 +15,24 @@ import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
+import ch.openbard.app.widget.WidgetCommand
+import ch.openbard.app.widget.WidgetUpdater
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
+    private var player: ExoPlayer? = null
+    private val widgetListener =
+        object : Player.Listener {
+            override fun onEvents(
+                player: Player,
+                events: Player.Events,
+            ) {
+                publishWidget(player)
+            }
+        }
 
     override fun onCreate() {
         super.onCreate()
@@ -28,28 +42,76 @@ class PlaybackService : MediaSessionService() {
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                 .build()
-        val player =
+        val exoPlayer =
             ExoPlayer
                 .Builder(this)
                 .setAudioAttributes(audioAttributes, true)
                 .build()
-        player.setWakeMode(C.WAKE_MODE_LOCAL)
+        exoPlayer.setWakeMode(C.WAKE_MODE_LOCAL)
+        exoPlayer.addListener(widgetListener)
+        player = exoPlayer
 
         mediaSession =
             MediaSession
-                .Builder(this, player)
-                .setCallback(PlaybackSessionCallback(player))
+                .Builder(this, exoPlayer)
+                .setCallback(PlaybackSessionCallback(exoPlayer))
                 .build()
+        publishWidget(exoPlayer)
+    }
+
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
+        if (intent?.action == ACTION_WIDGET_COMMAND) {
+            performWidgetCommand(intent.getStringExtra(EXTRA_WIDGET_COMMAND))
+            return START_NOT_STICKY
+        }
+        return super.onStartCommand(intent, flags, startId)
+    }
+
+    private fun performWidgetCommand(action: String?) {
+        val command = WidgetCommand.entries.firstOrNull { it.action == action } ?: return
+        val activePlayer = player?.takeIf { it.currentMediaItem != null } ?: return
+        when (command) {
+            WidgetCommand.Previous -> {
+                activePlayer.seekToPreviousMediaItem()
+            }
+
+            WidgetCommand.Toggle -> {
+                if (activePlayer.isPlaying) {
+                    activePlayer.pause()
+                } else {
+                    activePlayer.play()
+                }
+            }
+
+            WidgetCommand.Next -> {
+                activePlayer.seekToNextMediaItem()
+            }
+        }
+        publishWidget(activePlayer)
+    }
+
+    private fun publishWidget(activePlayer: Player) {
+        WidgetUpdater.updateAll(
+            applicationContext,
+            WidgetUpdater.snapshotOf(applicationContext, activePlayer),
+        )
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        val player = mediaSession?.player
-        if (player == null || !player.playWhenReady || player.mediaItemCount == 0) {
+        val activePlayer = mediaSession?.player
+        val idle = activePlayer == null || !activePlayer.playWhenReady
+        if (idle || activePlayer.mediaItemCount == 0) {
             stopSelf()
         }
     }
 
     override fun onDestroy() {
+        player?.removeListener(widgetListener)
+        player = null
         mediaSession?.let { session ->
             session.release()
             session.player.release()
@@ -113,8 +175,13 @@ class PlaybackService : MediaSessionService() {
     }
 
     companion object {
+        const val ACTION_WIDGET_COMMAND = "ch.openbard.app.widget.COMMAND"
+        const val EXTRA_WIDGET_COMMAND = "widget_command"
         const val EXTRA_FROM_INDEX = "from_index"
         const val EXTRA_TO_INDEX = "to_index"
+
+        val COMPONENT_NAME: ComponentName =
+            ComponentName("ch.openbard.app", PlaybackService::class.java.name)
 
         private const val REORDER_SHUFFLE_ORDER_ACTION = "ch.openbard.app.REORDER_SHUFFLE_ORDER"
 

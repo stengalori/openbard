@@ -82,8 +82,8 @@ private const val NO_OFFSET = 0f
 private const val DISMISS_DURATION_MS = 180
 private const val DISMISS_HEIGHT_FRACTION = 0.35f
 
-private val ArtworkSize = 48.dp
-private val PlayerPadding = 16.dp
+private val ArtworkSize = 56.dp
+private val PlayerPadding = 8.dp
 private val ContentPaddingHorizontal = 12.dp
 private val ContentPaddingVertical = 8.dp
 private val Spacing = 12.dp
