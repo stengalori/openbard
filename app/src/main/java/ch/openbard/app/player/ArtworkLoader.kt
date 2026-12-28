@@ -5,42 +5,36 @@ import android.content.ContentUris
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.net.Uri
 import android.os.CancellationSignal
 import android.provider.MediaStore
 import android.util.LruCache
 import android.util.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
+import androidx.core.net.toUri
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalCoroutinesApi::class)
 object ArtworkLoader {
     private const val CACHE_DIVISOR = 8
     private const val NO_ALBUM_ID = 0L
     private const val MIN_REQUEST_SIZE_PX = 1
     private const val BYTES_PER_PIXEL = 4
     private const val BYTES_PER_KB = 1024
-    private const val MAX_PARALLEL_LOADS = 4
     private const val UNAVAILABLE_CACHE_SIZE = 2048
     private const val SMALL_SIZE_PX = 128
     private const val MEDIUM_SIZE_PX = 256
     private const val LARGE_SIZE_PX = 384
 
-    private val loadDispatcher = Dispatchers.IO.limitedParallelism(MAX_PARALLEL_LOADS)
-    private val loadScope = CoroutineScope(SupervisorJob() + loadDispatcher)
     private val inFlightMutex = Mutex()
-    private val inFlight = mutableMapOf<String, InFlightLoad>()
+    private val inFlight = mutableMapOf<String, CompletableDeferred<ImageBitmap?>>()
     private val cachedSizesPx =
         listOf(SMALL_SIZE_PX, MEDIUM_SIZE_PX, LARGE_SIZE_PX, MEDIUM_SIZE_PX * 2)
 
@@ -90,8 +84,9 @@ object ArtworkLoader {
         requestSizePx: Int,
     ): Boolean {
         if (sourceUri == null) return true
-        return unavailableCache.get(cacheKey(sourceUri, albumId, normalizeSize(requestSizePx))) !=
-            null
+
+        val cache = unavailableCache.get(cacheKey(sourceUri, albumId, normalizeSize(requestSizePx)))
+        return cache != null
     }
 
     suspend fun load(
@@ -118,44 +113,44 @@ object ArtworkLoader {
         sizePx: Int,
         key: String,
     ): ImageBitmap? {
-        val load =
+        val [shared, isOwner] =
             inFlightMutex.withLock {
-                val existing = inFlight[key]?.takeIf { entry -> entry.deferred.isActive }
-                val entry =
-                    existing
-                        ?: InFlightLoad(
-                            deferred =
-                                loadScope.async {
-                                    loadBitmap(context, sourceUri, albumId, sizePx).also { bitmap ->
-                                        if (bitmap == null) {
-                                            unavailableCache.put(key, Unit)
-                                        } else {
-                                            cache.put(key, bitmap)
-                                            unavailableCache.remove(key)
-                                        }
-                                    }
-                                },
-                        ).also { created -> inFlight[key] = created }
-                entry.consumers++
-                entry
+                val existing = inFlight[key]
+                if (existing != null) {
+                    existing to false
+                } else {
+                    CompletableDeferred<ImageBitmap?>().also { created ->
+                        inFlight[key] = created
+                    } to true
+                }
             }
-        try {
-            return load.deferred.await()
+        if (!isOwner) return shared.await()
+
+        return try {
+            val bitmap =
+                withContext(Dispatchers.IO) {
+                    loadBitmap(context, sourceUri, albumId, sizePx)
+                }.also { loaded ->
+                    if (loaded == null) {
+                        unavailableCache.put(key, Unit)
+                    } else {
+                        cache.put(key, loaded)
+                        unavailableCache.remove(key)
+                    }
+                }
+            shared.complete(bitmap)
+            bitmap
+        } catch (e: CancellationException) {
+            shared.cancel(e)
+            throw e
         } finally {
             inFlightMutex.withLock {
-                load.consumers--
-                if (load.consumers == 0) {
-                    inFlight.remove(key, load)
-                    load.deferred.cancel()
+                if (inFlight[key] === shared) {
+                    inFlight.remove(key)
                 }
             }
         }
     }
-
-    private class InFlightLoad(
-        val deferred: Deferred<ImageBitmap?>,
-        var consumers: Int = 0,
-    )
 
     private suspend fun loadBitmap(
         context: Context,
@@ -163,11 +158,11 @@ object ArtworkLoader {
         albumId: Long,
         sizePx: Int,
     ): ImageBitmap? {
-        coroutineContext.ensureActive()
+        currentCoroutineContext().ensureActive()
         val resolver = context.contentResolver
         val signal = CancellationSignal()
         val completionHandle =
-            coroutineContext.job.invokeOnCompletion { cause ->
+            currentCoroutineContext().job.invokeOnCompletion { cause ->
                 if (cause != null) signal.cancel()
             }
         try {
@@ -176,7 +171,7 @@ object ArtworkLoader {
                     ?: LegacyArtworkDecoder.decode(resolver, albumId, sizePx)
             return bitmap?.asImageBitmap()
         } finally {
-            completionHandle?.dispose()
+            completionHandle.dispose()
         }
     }
 
@@ -188,7 +183,7 @@ object ArtworkLoader {
     ): Bitmap? =
         runCatching {
             resolver.loadThumbnail(
-                Uri.parse(sourceUri),
+                sourceUri.toUri(),
                 Size(sizePx, sizePx),
                 signal,
             )
