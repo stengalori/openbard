@@ -6,15 +6,15 @@ import ch.smoca.redux.Action
 import ch.smoca.redux.Reducer
 
 class FavouritesReducer : Reducer<AppState> {
-    sealed class FavouritesAction : Action {
+    sealed interface FavouritesAction : Action {
         data class AddToFavourites(
             val songUrl: String,
-        ) : FavouritesAction(),
+        ) : FavouritesAction,
             PersistTrigger
 
         data class RemoveFromFavourites(
             val songUrl: String,
-        ) : FavouritesAction(),
+        ) : FavouritesAction,
             PersistTrigger
     }
 

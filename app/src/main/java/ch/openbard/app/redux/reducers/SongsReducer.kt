@@ -7,15 +7,15 @@ import ch.smoca.redux.Action
 import ch.smoca.redux.Reducer
 
 class SongsReducer : Reducer<AppState> {
-    sealed class SongsAction : Action {
+    sealed interface SongsAction : Action {
         data class UpdateSongs(
             val songs: Map<String, Song>,
             val validUrls: Set<String>,
-        ) : SongsAction()
+        ) : SongsAction
 
         data class UpdateLastScan(
             val lastScannedAt: Long,
-        ) : SongsAction(),
+        ) : SongsAction,
             PersistTrigger
     }
 

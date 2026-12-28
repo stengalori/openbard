@@ -13,8 +13,8 @@ import ch.smoca.redux.sagas.Saga
 class SongsFinderSaga(
     private val context: Context,
 ) : Saga<AppState>() {
-    sealed class SongsFinderAction : Action {
-        data object Query : SongsFinderAction()
+    sealed interface SongsFinderAction : Action {
+        data object Query : SongsFinderAction
     }
 
     private val contentObserver =

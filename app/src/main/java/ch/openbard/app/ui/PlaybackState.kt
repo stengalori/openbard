@@ -1,19 +1,20 @@
 package ch.openbard.app.ui
 
+import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.rememberCurrentMediaItemState
 import ch.openbard.app.model.Song
 import ch.openbard.app.redux.AppState
 
-@androidx.annotation.OptIn(UnstableApi::class)
+@OptIn(UnstableApi::class)
 @Composable
 fun rememberCurrentMediaItemId(): String? {
     val state = rememberCurrentMediaItemState(LocalMediaPlayer.current)
     return state.mediaItem?.mediaId
 }
 
-@androidx.annotation.OptIn(UnstableApi::class)
+@OptIn(UnstableApi::class)
 @Composable
 fun rememberCurrentSong(state: AppState): Song? {
     val sourceUrl = rememberCurrentMediaItemId() ?: return null

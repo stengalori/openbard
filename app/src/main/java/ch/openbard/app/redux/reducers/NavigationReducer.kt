@@ -6,16 +6,16 @@ import ch.smoca.redux.Action
 import ch.smoca.redux.Reducer
 
 class NavigationReducer : Reducer<AppState> {
-    sealed class NavigationAction : Action {
+    sealed interface NavigationAction : Action {
         data class SelectDestination(
             val destination: BackStackEntry,
-        ) : NavigationAction()
+        ) : NavigationAction
 
         data class OpenArtist(
             val artist: String,
-        ) : NavigationAction()
+        ) : NavigationAction
 
-        data object PopBackStack : NavigationAction()
+        data object PopBackStack : NavigationAction
     }
 
     override fun reduce(

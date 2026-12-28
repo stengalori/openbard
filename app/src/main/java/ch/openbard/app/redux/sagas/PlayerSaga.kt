@@ -34,48 +34,48 @@ class PlayerSaga(
     private val playbackPreferences: PlaybackPreferences,
 ) : Saga<AppState>(),
     Player.Listener {
-    sealed class PlayerAction : Action {
+    sealed interface PlayerAction : Action {
         data class PlaySongs(
             val songUrls: List<String>,
             val startSongUrl: String,
-        ) : PlayerAction()
+        ) : PlayerAction
 
         data class PlayAllSongs(
             val songUrls: List<String>,
-        ) : PlayerAction()
+        ) : PlayerAction
 
-        data object TogglePlayPause : PlayerAction()
+        data object TogglePlayPause : PlayerAction
 
         data class SeekTo(
             val whereTo: Long,
-        ) : PlayerAction()
+        ) : PlayerAction
 
-        data object SeekToNext : PlayerAction()
+        data object SeekToNext : PlayerAction
 
-        data object SeekToPrevious : PlayerAction()
+        data object SeekToPrevious : PlayerAction
 
         data class SetShuffleMode(
             val enabled: Boolean,
-        ) : PlayerAction()
+        ) : PlayerAction
 
-        data object CycleRepeatMode : PlayerAction()
+        data object CycleRepeatMode : PlayerAction
 
         data class ReorderQueue(
-            val fromIndex: Int,
-            val toIndex: Int,
-        ) : PlayerAction()
+            val fromPosition: Int,
+            val toPosition: Int,
+        ) : PlayerAction
 
         data class RemoveQueueItem(
             val playlistIndex: Int,
-        ) : PlayerAction()
+        ) : PlayerAction
 
         data class PlayQueueItem(
             val playlistIndex: Int,
-        ) : PlayerAction()
+        ) : PlayerAction
 
-        data object Stop : PlayerAction()
+        data object Stop : PlayerAction
 
-        data object Release : PlayerAction()
+        data object Release : PlayerAction
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -169,7 +169,7 @@ class PlayerSaga(
         when (action) {
             is PlayerAction.ReorderQueue -> {
                 withController { controller ->
-                    queueSession.reorder(controller, action.fromIndex, action.toIndex)
+                    queueSession.reorder(controller, action.fromPosition, action.toPosition)
                 }
             }
 

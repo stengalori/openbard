@@ -119,14 +119,14 @@ fun MediaProgressBar(
                                 pendingSeekMs = NO_PENDING_SEEK
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             },
-                            onScrub = {
-                                if (scrubFraction != it) {
+                            onScrub = { fraction ->
+                                if (scrubFraction != fraction) {
                                     haptics.performHapticFeedback(
                                         hapticFeedbackType =
                                             HapticFeedbackType.SegmentFrequentTick,
                                     )
                                 }
-                                scrubFraction = it
+                                scrubFraction = fraction
                             },
                             onScrubEnd = { fraction ->
                                 val seekMs = (fraction * totalMs).toLong()

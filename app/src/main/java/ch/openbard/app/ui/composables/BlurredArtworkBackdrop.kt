@@ -38,7 +38,7 @@ fun rememberBackdropBlurEnabled(): Boolean {
     val context = LocalContext.current
     return remember(context) {
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        activityManager.isLowRamDevice.not()
+        return@remember !activityManager.isLowRamDevice
     }
 }
 

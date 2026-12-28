@@ -5,12 +5,12 @@ import ch.smoca.redux.Action
 import ch.smoca.redux.Reducer
 
 class PermissionsReducer : Reducer<AppState> {
-    sealed class PermissionsAction : Action {
+    sealed interface PermissionsAction : Action {
         data class UpdateReadMediaAudio(
             val isGranted: Boolean,
-        ) : PermissionsAction()
+        ) : PermissionsAction
 
-        data object MarkReadMediaAudioRequested : PermissionsAction()
+        data object MarkReadMediaAudioRequested : PermissionsAction
     }
 
     override fun reduce(

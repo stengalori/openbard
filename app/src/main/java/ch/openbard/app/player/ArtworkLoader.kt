@@ -15,6 +15,7 @@ import androidx.core.net.toUri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
@@ -144,9 +145,11 @@ object ArtworkLoader {
             shared.cancel(e)
             throw e
         } finally {
-            inFlightMutex.withLock {
-                if (inFlight[key] === shared) {
-                    inFlight.remove(key)
+            withContext(NonCancellable) {
+                inFlightMutex.withLock {
+                    if (inFlight[key] === shared) {
+                        inFlight.remove(key)
+                    }
                 }
             }
         }

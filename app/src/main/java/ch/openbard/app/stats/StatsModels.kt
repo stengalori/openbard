@@ -39,7 +39,8 @@ data class StatsSummary(
     val topSongs: List<RankedSong>,
 )
 
-fun allTimePeriod(): StatsPeriod = StatsPeriod(0L, Long.MAX_VALUE, year = null)
+@Suppress("MaxLineLength")
+fun allTimePeriod(): StatsPeriod = StatsPeriod(startUtcMillis = 0L, endUtcMillis = Long.MAX_VALUE, year = null)
 
 fun yearPeriod(
     year: Int,
@@ -47,7 +48,7 @@ fun yearPeriod(
 ): StatsPeriod {
     val start = ZonedDateTime.of(year, 1, 1, 0, 0, 0, 0, zone).toInstant().toEpochMilli()
     val end = ZonedDateTime.of(year + 1, 1, 1, 0, 0, 0, 0, zone).toInstant().toEpochMilli()
-    return StatsPeriod(start, end, year)
+    return StatsPeriod(startUtcMillis = start, endUtcMillis = end, year = year)
 }
 
 fun availableYears(
@@ -55,9 +56,11 @@ fun availableYears(
     zone: ZoneId,
 ): List<Int> =
     listens
+        .asSequence()
         .map { it.listenedAt.toLocalYear(zone) }
         .distinct()
         .sortedDescending()
+        .toList()
 
 fun listensInPeriod(
     listens: List<ListenRecord>,

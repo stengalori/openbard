@@ -19,10 +19,10 @@ class StateStore(
 
         return try {
             json.decodeFromString<PersistedState>(file.readText()).toAppState()
-        } catch (e: IllegalArgumentException) {
+        } catch (e: SerializationException) {
             Log.e(TAG, "Could not decode state file", e)
             quarantine()
-        } catch (e: SerializationException) {
+        } catch (e: IllegalArgumentException) {
             Log.e(TAG, "Could not decode state file", e)
             quarantine()
         }

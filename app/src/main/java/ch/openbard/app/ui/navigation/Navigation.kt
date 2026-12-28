@@ -485,7 +485,12 @@ private fun QueueSurface(
             songs = state.songs,
             onBack = onBack,
             onReorder = { fromIndex, toIndex ->
-                dispatch(PlayerSaga.PlayerAction.ReorderQueue(fromIndex, toIndex))
+                dispatch(
+                    PlayerSaga.PlayerAction.ReorderQueue(
+                        fromPosition = fromIndex,
+                        toPosition = toIndex,
+                    ),
+                )
             },
             onRemoveItem = { playlistIndex ->
                 dispatch(PlayerSaga.PlayerAction.RemoveQueueItem(playlistIndex))

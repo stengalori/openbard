@@ -7,15 +7,15 @@ import ch.smoca.redux.Action
 import ch.smoca.redux.Reducer
 
 class StatsReducer : Reducer<AppState> {
-    sealed class StatsAction : Action {
+    sealed interface StatsAction : Action {
         data class RecordListen(
             val record: ListenRecord,
-        ) : StatsAction()
+        ) : StatsAction
 
         data class DeleteYear(
             val fromUtcMillis: Long,
             val toUtcMillis: Long,
-        ) : StatsAction(),
+        ) : StatsAction,
             PersistTrigger
     }
 
