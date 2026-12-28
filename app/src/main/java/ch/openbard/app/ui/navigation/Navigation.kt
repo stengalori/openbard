@@ -413,10 +413,12 @@ private fun PlayerSheet(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         )
+    var queueDragging by remember { mutableStateOf(false) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         sheetMaxWidth = Dp.Infinity,
+        sheetGesturesEnabled = !queueDragging,
         dragHandle = null,
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -424,7 +426,12 @@ private fun PlayerSheet(
     ) {
         ArtworkTheme(uri = song.sourceUrl, albumId = song.albumId) {
             if (showQueue) {
-                QueueSurface(state, dispatch, onBack = onCloseQueue)
+                QueueSurface(
+                    state = state,
+                    dispatch = dispatch,
+                    onBack = onCloseQueue,
+                    onDragStateChange = { queueDragging = it },
+                )
             } else {
                 PlayerSurface(state, dispatch, onOpenQueue)
             }
@@ -476,6 +483,7 @@ private fun QueueSurface(
     state: AppState,
     dispatch: (Action) -> Unit,
     onBack: () -> Unit,
+    onDragStateChange: (Boolean) -> Unit = {},
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -498,6 +506,7 @@ private fun QueueSurface(
             onPlayItem = { playlistIndex ->
                 dispatch(PlayerSaga.PlayerAction.PlayQueueItem(playlistIndex))
             },
+            onDragStateChange = onDragStateChange,
         )
     }
 }

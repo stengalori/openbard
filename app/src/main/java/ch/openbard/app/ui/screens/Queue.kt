@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
@@ -25,6 +26,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -87,12 +89,14 @@ private class QueueDragState {
     fun move(
         targetIndex: Int,
         currentEntryId: String?,
+        listState: LazyListState,
     ): Boolean {
         val entries = dragPreview
         val draggedId = draggedId
+        val validTarget = visibleTargetIndex(targetIndex, listState)
         val moved =
-            if (entries != null && draggedId != null) {
-                entries.moveEntry(draggedId, targetIndex, currentEntryId)
+            if (entries != null && draggedId != null && validTarget != null) {
+                entries.moveEntry(draggedId, validTarget, currentEntryId)
             } else {
                 null
             }
@@ -100,6 +104,18 @@ private class QueueDragState {
             dragPreview = moved
         }
         return moved != null
+    }
+
+    private fun visibleTargetIndex(
+        targetIndex: Int,
+        listState: LazyListState,
+    ): Int? {
+        val visible = listState.layoutInfo.visibleItemsInfo
+        val firstVisible = visible.firstOrNull()?.index
+        val lastVisible = visible.lastOrNull()?.index
+        val hasWindow = firstVisible != null && lastVisible != null
+        val inWindow = hasWindow && targetIndex in firstVisible!!..lastVisible!!
+        return if (inWindow) targetIndex else null
     }
 
     fun finish(
@@ -201,6 +217,7 @@ fun QueueScreen(
     onReorder: (fromIndex: Int, toIndex: Int) -> Unit,
     onRemoveItem: (playlistIndex: Int) -> Unit,
     onPlayItem: (playlistIndex: Int) -> Unit,
+    onDragStateChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onBack)
@@ -214,6 +231,7 @@ fun QueueScreen(
         onReorder = onReorder,
         onRemoveItem = onRemoveItem,
         onPlayItem = onPlayItem,
+        onDragStateChange = onDragStateChange,
         modifier = modifier,
     )
 }
@@ -226,12 +244,21 @@ private fun QueueContent(
     onReorder: (fromIndex: Int, toIndex: Int) -> Unit,
     onRemoveItem: (playlistIndex: Int) -> Unit,
     onPlayItem: (playlistIndex: Int) -> Unit,
+    onDragStateChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val dragState = remember { QueueDragState() }
     val lazyListState = rememberLazyListState()
     var didScrollToCurrent by rememberSaveable { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
+
+    val latestOnDragStateChange = rememberUpdatedState(onDragStateChange)
+    LaunchedEffect(dragState.isDragging) {
+        latestOnDragStateChange.value(dragState.isDragging)
+    }
+    DisposableEffect(Unit) {
+        onDispose { latestOnDragStateChange.value(false) }
+    }
 
     LaunchedEffect(snapshot.entries) {
         dragState.sync()
@@ -253,7 +280,7 @@ private fun QueueContent(
             lazyListState = lazyListState,
             scrollThresholdPadding = PaddingValues(bottom = ListBottomPadding),
         ) { _, to ->
-            if (dragState.move(to.index, currentEntryId)) {
+            if (dragState.move(to.index, currentEntryId, lazyListState)) {
                 haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
             }
         }
