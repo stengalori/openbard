@@ -42,8 +42,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import ch.openbard.app.R
+import ch.openbard.app.model.Song
 import ch.openbard.app.redux.AppState
-import ch.openbard.app.redux.Song
 import ch.openbard.app.redux.reducers.FavouritesReducer
 import ch.openbard.app.redux.sagas.PlayerSaga
 import ch.openbard.app.ui.adaptive.currentPosture
@@ -59,6 +59,7 @@ import ch.openbard.app.ui.composables.MediaProgressBar
 import ch.openbard.app.ui.composables.PlaybackControls
 import ch.openbard.app.ui.composables.QueueControls
 import ch.openbard.app.ui.composables.SongInfo
+import ch.openbard.app.ui.preview.PreviewSongs
 import ch.openbard.app.ui.rememberCurrentSong
 import ch.openbard.app.ui.theme.OpenBardTheme
 import ch.smoca.redux.Action
@@ -396,12 +397,8 @@ private data class PlayerCallbacks(
     val onFavourite: (Boolean) -> Unit,
 )
 
-private val PreviewSong =
-    Song(
-        title = "Test Song",
-        artist = "Test Artist",
-        sourceUrl = "http://example.com",
-    )
+private val PreviewSong: Song
+    get() = PreviewSongs.values.first()
 
 private val PreviewCallbacks =
     PlayerCallbacks(

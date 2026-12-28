@@ -48,12 +48,13 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import ch.openbard.app.R
-import ch.openbard.app.redux.Song
+import ch.openbard.app.model.Song
 import ch.openbard.app.ui.LocalMediaPlayer
 import ch.openbard.app.ui.composables.EmptyStateShape
 import ch.openbard.app.ui.composables.ExpressiveEmptyState
 import ch.openbard.app.ui.composables.QueueSongRow
 import ch.openbard.app.ui.composables.QueueSwipeBackground
+import ch.openbard.app.ui.preview.PreviewSongs
 import ch.openbard.app.ui.theme.OpenBardTheme
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
@@ -165,7 +166,7 @@ private class QueueItemState(
     val id: String,
     private val snapshot: State<QueueSnapshot>,
     private val entries: State<List<QueueEntry>>,
-    private val songs: State<Map<Long, Song>>,
+    private val songs: State<Map<String, Song>>,
 ) {
     val model: QueueRowModel? by derivedStateOf {
         val currentSnapshot = snapshot.value
@@ -180,7 +181,7 @@ private class QueueItemState(
                     ?.id
             val currentIndex = currentEntries.indexOfFirst { it.id == currentEntryId }
             val index = currentEntries.indexOfFirst { it.id == id }
-            val song = songs.value.values.firstOrNull { it.sourceUrl == entry.sourceUrl }
+            val song = songs.value[entry.mediaId]
             QueueRowModel(
                 id = id,
                 title = song?.title ?: entry.title,
@@ -195,7 +196,7 @@ private class QueueItemState(
 
 @Composable
 fun QueueScreen(
-    songs: Map<Long, Song>,
+    songs: Map<String, Song>,
     onBack: () -> Unit,
     onReorder: (fromIndex: Int, toIndex: Int) -> Unit,
     onRemoveItem: (playlistIndex: Int) -> Unit,
@@ -220,7 +221,7 @@ fun QueueScreen(
 @Composable
 private fun QueueContent(
     snapshot: QueueSnapshot,
-    songs: Map<Long, Song>,
+    songs: Map<String, Song>,
     onBack: () -> Unit,
     onReorder: (fromIndex: Int, toIndex: Int) -> Unit,
     onRemoveItem: (playlistIndex: Int) -> Unit,
@@ -435,45 +436,16 @@ private fun QueueSwipeRow(
     }
 }
 
-private val PreviewSongs =
-    listOf(
-        Song(
-            title = "Past Song",
-            artist = "Test Artist",
-            sourceUrl = "http://example.com",
-            albumId = 1L,
-        ),
-        Song(
-            title = "Current Song",
-            artist = "Test Artist",
-            sourceUrl = "http://example.com",
-            albumId = 2L,
-        ),
-        Song(
-            title = "Next Song",
-            artist = "Test Artist",
-            sourceUrl = "http://example.com",
-            albumId = 3L,
-        ),
-        Song(
-            title = "Last Song",
-            artist = "Test Artist",
-            sourceUrl = "http://example.com",
-            albumId = 4L,
-        ),
-    )
-
-private val PreviewSnapshot =
+private val PreviewSnapshot: QueueSnapshot =
     QueueSnapshot(
         entries =
-            PreviewSongs.mapIndexed { index, song ->
+            PreviewSongs.values.mapIndexed { index, song ->
                 QueueEntry(
                     id = song.sourceUrl,
                     playlistIndex = index,
                     mediaId = song.sourceUrl,
                     title = song.title,
                     artist = song.artist,
-                    sourceUrl = song.sourceUrl,
                     song = song,
                 )
             },
@@ -489,7 +461,7 @@ private fun Preview() {
     OpenBardTheme {
         QueueContent(
             snapshot = PreviewSnapshot,
-            songs = PreviewSongs.mapIndexed { index, song -> (index + 1).toLong() to song }.toMap(),
+            songs = PreviewSongs,
             onBack = {},
             onReorder = { _, _ -> },
             onRemoveItem = {},

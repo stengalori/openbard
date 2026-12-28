@@ -28,17 +28,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ch.openbard.app.R
-import ch.openbard.app.redux.AppState
+import ch.openbard.app.model.ListenRecord
+import ch.openbard.app.model.Song
 import ch.openbard.app.redux.reducers.StatsReducer
 import ch.openbard.app.stats.StatsSummary
-import ch.openbard.app.stats.allTimePeriod
-import ch.openbard.app.stats.availableYears
-import ch.openbard.app.stats.computeStats
-import ch.openbard.app.stats.yearPeriod
+import ch.openbard.app.ui.LocalStatsRepository
 import ch.openbard.app.ui.stats.StatsScreen
 import ch.openbard.app.ui.theme.ArtworkTheme
 import ch.smoca.redux.Action
-import java.time.ZoneId
 
 private const val NO_YEAR_SELECTION = Int.MIN_VALUE
 private val SelectorSpacing = 8.dp
@@ -46,14 +43,14 @@ private val SelectorPadding = 8.dp
 
 @Composable
 fun Stats(
-    state: AppState,
+    listens: List<ListenRecord>,
+    songs: Map<String, Song>,
     dispatch: (Action) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val zone = remember { ZoneId.systemDefault() }
-    val listens = state.stats.listens
-    val years = remember(listens, zone) { availableYears(listens, zone) }
+    val statsRepository = LocalStatsRepository.current
+    val years = remember(listens, statsRepository) { statsRepository.availableYears(listens) }
     var selectedYear by rememberSaveable { mutableStateOf(NO_YEAR_SELECTION) }
     val effectiveYear =
         when {
@@ -61,14 +58,9 @@ fun Stats(
             selectedYear in years -> selectedYear
             else -> years.firstOrNull()
         }
-    val period = effectiveYear?.let { yearPeriod(it, zone) } ?: allTimePeriod()
     val summary: StatsSummary =
-        remember(listens, period, state.songs) {
-            computeStats(
-                listens = listens,
-                period = period,
-                library = state.songs,
-            )
+        remember(listens, songs, effectiveYear, statsRepository) {
+            statsRepository.summary(listens = listens, library = songs, year = effectiveYear)
         }
     val heroArtwork = summary.topSongs.firstOrNull()?.artwork
     ArtworkTheme(
@@ -92,7 +84,7 @@ fun Stats(
                 hasListens = listens.isNotEmpty(),
                 onBack = onBack,
                 onRequestDeleteYear = { year ->
-                    val deletePeriod = yearPeriod(year, zone)
+                    val deletePeriod = statsRepository.yearPeriod(year)
                     dispatch(
                         StatsReducer.StatsAction.DeleteYear(
                             fromUtcMillis = deletePeriod.startUtcMillis,

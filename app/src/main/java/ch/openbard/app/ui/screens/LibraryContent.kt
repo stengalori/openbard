@@ -33,7 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import ch.openbard.app.R
-import ch.openbard.app.redux.Song
+import ch.openbard.app.model.Song
 import ch.openbard.app.ui.composables.EmptyStateShape
 import ch.openbard.app.ui.composables.ExpressiveEmptyState
 
@@ -47,7 +47,7 @@ fun LibraryContent(
     uiState: LibraryUiState,
     onRequestPermission: () -> Unit,
     modifier: Modifier = Modifier,
-    ready: @Composable (Map<Long, Song>) -> Unit,
+    ready: @Composable (Map<String, Song>) -> Unit,
 ) {
     val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()

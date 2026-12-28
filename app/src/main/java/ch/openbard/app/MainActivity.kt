@@ -17,9 +17,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import ch.openbard.app.redux.AppState
+import ch.openbard.app.redux.PersistState
 import ch.openbard.app.redux.reducers.PermissionsReducer
 import ch.openbard.app.redux.sagas.SongsFinderSaga
+import ch.openbard.app.stats.StatsRepository
 import ch.openbard.app.ui.LocalMediaPlayer
+import ch.openbard.app.ui.LocalStatsRepository
 import ch.openbard.app.ui.navigation.AppNavigation
 import ch.openbard.app.ui.theme.OpenBardTheme
 import ch.smoca.redux.Store
@@ -62,7 +65,10 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.surface,
                 ) {
-                    CompositionLocalProvider(LocalMediaPlayer provides mediaPlayer) {
+                    CompositionLocalProvider(
+                        LocalMediaPlayer provides mediaPlayer,
+                        LocalStatsRepository provides StatsRepository.system(),
+                    ) {
                         AppNavigation(
                             state = state,
                             dispatch = store::dispatch,
@@ -77,6 +83,11 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         store.dispatch(PermissionsReducer.PermissionsAction.UpdateReadMediaAudio(canReadAudio))
+    }
+
+    override fun onStop() {
+        super.onStop()
+        store.dispatch(PersistState(reason = PersistState.Reason.AppPause))
     }
 
     private fun requestAudioPermission() {

@@ -31,7 +31,7 @@ import androidx.compose.ui.tooling.preview.PreviewDynamicColors
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import ch.openbard.app.R
-import ch.openbard.app.redux.Song
+import ch.openbard.app.model.Song
 import ch.openbard.app.ui.screens.QueueRowModel
 import ch.openbard.app.ui.theme.OpenBardTheme
 

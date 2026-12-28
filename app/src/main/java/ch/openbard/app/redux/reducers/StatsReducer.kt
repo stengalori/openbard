@@ -1,7 +1,8 @@
 package ch.openbard.app.redux.reducers
 
+import ch.openbard.app.model.ListenRecord
+import ch.openbard.app.persistence.PersistTrigger
 import ch.openbard.app.redux.AppState
-import ch.openbard.app.redux.ListenRecord
 import ch.smoca.redux.Action
 import ch.smoca.redux.Reducer
 
@@ -14,7 +15,8 @@ class StatsReducer : Reducer<AppState> {
         data class DeleteYear(
             val fromUtcMillis: Long,
             val toUtcMillis: Long,
-        ) : StatsAction()
+        ) : StatsAction(),
+            PersistTrigger
     }
 
     override fun reduce(

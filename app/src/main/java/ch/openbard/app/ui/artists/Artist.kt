@@ -3,7 +3,7 @@ package ch.openbard.app.ui.artists
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import ch.openbard.app.R
-import ch.openbard.app.redux.Song
+import ch.openbard.app.model.Song
 
 private const val UNKNOWN_TAG = "<unknown>"
 
@@ -44,11 +44,10 @@ data class ArtistAlbum(
 }
 
 data class ArtistSong(
-    val id: Long,
     val song: Song,
 )
 
-internal fun Map<Long, Song>.toArtists(): List<Artist> {
+internal fun Map<String, Song>.toArtists(): List<Artist> {
     val albums = toAlbums()
 
     return entries
@@ -70,17 +69,17 @@ internal fun Map<Long, Song>.toArtists(): List<Artist> {
         }.sortedWith(artistComparator)
 }
 
-private fun Map<Long, Song>.toAlbums(): Map<String, ArtistAlbum> =
+private fun Map<String, Song>.toAlbums(): Map<String, ArtistAlbum> =
     entries
         .groupBy { (_, song) -> song.albumKey() }
         .mapValues { (albumKey, songs) -> songs.toAlbum(albumKey) }
 
-private fun List<Map.Entry<Long, Song>>.toAlbum(albumKey: String): ArtistAlbum =
+private fun List<Map.Entry<String, Song>>.toAlbum(albumKey: String): ArtistAlbum =
     ArtistAlbum(
         key = albumKey,
         title = firstNotNullOfOrNull { (_, song) -> song.album.normalizedTag() },
         songs =
-            map { (id, song) -> ArtistSong(id, song) }
+            map { (_, song) -> ArtistSong(song) }
                 .sortedWith(artistSongComparator),
     )
 

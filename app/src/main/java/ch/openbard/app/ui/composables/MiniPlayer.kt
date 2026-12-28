@@ -69,8 +69,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.indicators.ProgressIndicator
 import androidx.media3.ui.compose.state.rememberPlayPauseButtonState
 import ch.openbard.app.R
-import ch.openbard.app.redux.Song
+import ch.openbard.app.model.Song
 import ch.openbard.app.ui.LocalMediaPlayer
+import ch.openbard.app.ui.preview.PreviewSongs
 import ch.openbard.app.ui.theme.OpenBardTheme
 import kotlinx.coroutines.launch
 import kotlin.math.min
@@ -344,13 +345,8 @@ private suspend fun animateOffset(
     }
 }
 
-private val PreviewSong =
-    Song(
-        title = "Test Song",
-        artist = "Test Artist",
-        sourceUrl = "http://example.com",
-        duration = 180000,
-    )
+private val PreviewSong: Song
+    get() = PreviewSongs.values.first()
 
 @Composable
 @Preview

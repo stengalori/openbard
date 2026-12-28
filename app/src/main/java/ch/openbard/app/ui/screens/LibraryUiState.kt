@@ -1,7 +1,7 @@
 package ch.openbard.app.ui.screens
 
+import ch.openbard.app.model.Song
 import ch.openbard.app.redux.AppState
-import ch.openbard.app.redux.Song
 
 sealed interface LibraryUiState {
     data object Loading : LibraryUiState
@@ -11,7 +11,7 @@ sealed interface LibraryUiState {
     data object Empty : LibraryUiState
 
     data class Ready(
-        val songs: Map<Long, Song>,
+        val songs: Map<String, Song>,
     ) : LibraryUiState
 }
 

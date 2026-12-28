@@ -35,7 +35,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import ch.openbard.app.R
-import ch.openbard.app.redux.Song
 import ch.openbard.app.ui.artists.Artist
 import ch.openbard.app.ui.artists.ArtistAlbum
 import ch.openbard.app.ui.artists.displayArtist
@@ -45,13 +44,12 @@ import ch.openbard.app.ui.artists.toArtists
 import ch.openbard.app.ui.composables.AlbumArt
 import ch.openbard.app.ui.composables.ArtistArtwork
 import ch.openbard.app.ui.composables.ArtistSongRow
+import ch.openbard.app.ui.preview.PreviewSongs
 import ch.openbard.app.ui.theme.ArtworkTheme
 import ch.openbard.app.ui.theme.OpenBardTheme
 
 private const val HEADER_ARTWORK_REQUEST_SIZE_PX = 512
 private const val ALBUM_ART_REQUEST_SIZE_PX = 128
-private const val THIRD_PREVIEW_SONG_ID = 3L
-private const val GUEST_PREVIEW_SONG_ID = 4L
 private val ScreenPadding = 16.dp
 private val ContentSpacing = 8.dp
 private val HeaderArtworkSize = 160.dp
@@ -261,50 +259,6 @@ private fun AlbumHeader(album: ArtistAlbum) {
         }
     }
 }
-
-private val PreviewSongs =
-    mapOf(
-        1L to
-            Song(
-                title = "First Song",
-                artist = "Test Artist",
-                sourceUrl = "http://example.com",
-                album = "First Album",
-                albumId = 1L,
-                trackNumber = 1,
-                duration = 180000,
-            ),
-        2L to
-            Song(
-                title = "Second Song",
-                artist = "Test Artist",
-                sourceUrl = "http://example.com",
-                album = "First Album",
-                albumId = 1L,
-                trackNumber = 2,
-                duration = 210000,
-            ),
-        THIRD_PREVIEW_SONG_ID to
-            Song(
-                title = "Another Song",
-                artist = "Test Artist",
-                sourceUrl = "http://example.com",
-                album = "Second Album",
-                albumId = 2L,
-                trackNumber = 1,
-                duration = 240000,
-            ),
-        GUEST_PREVIEW_SONG_ID to
-            Song(
-                title = "Guest Song",
-                artist = "Guest Artist",
-                sourceUrl = "http://example.com",
-                album = "First Album",
-                albumId = 1L,
-                trackNumber = 3,
-                duration = 200000,
-            ),
-    )
 
 @Composable
 @Preview

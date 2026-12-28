@@ -100,17 +100,12 @@ class PlaybackService : MediaSessionService() {
         private fun reorderShuffleOrder(args: Bundle): SessionResult {
             val fromIndex = args.getInt(EXTRA_FROM_INDEX, -1)
             val toIndex = args.getInt(EXTRA_TO_INDEX, -1)
-            val order = player.activeQueueOrder().toMutableList()
-            val unchanged = fromIndex == toIndex
-            val indicesValid = unchanged || (fromIndex in order.indices && toIndex in order.indices)
-            if (!indicesValid) {
+            val reordered = player.activeQueueOrder().moveEntry(fromIndex, toIndex)
+            if (reordered == null) {
                 return SessionResult(SessionError.ERROR_INVALID_STATE)
             }
-
-            if (!unchanged) {
-                val movedIndex = order.removeAt(fromIndex)
-                order.add(toIndex, movedIndex)
-                player.setShuffleOrder(ShuffleOrder.DefaultShuffleOrder(order.toIntArray(), 0L))
+            if (reordered != player.activeQueueOrder()) {
+                player.setShuffleOrder(ShuffleOrder.DefaultShuffleOrder(reordered.toIntArray(), 0L))
             }
             return SessionResult(SessionResult.RESULT_SUCCESS)
         }

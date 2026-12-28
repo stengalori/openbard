@@ -21,7 +21,7 @@ import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import ch.openbard.app.R
 import ch.openbard.app.extensions.toHhMmSs
-import ch.openbard.app.redux.Song
+import ch.openbard.app.model.Song
 import ch.openbard.app.ui.theme.OpenBardTheme
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration

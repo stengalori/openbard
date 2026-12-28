@@ -54,8 +54,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import ch.openbard.app.R
+import ch.openbard.app.model.Song
 import ch.openbard.app.redux.AppState
-import ch.openbard.app.redux.Song
 import ch.openbard.app.redux.reducers.NavigationReducer
 import ch.openbard.app.redux.sagas.PlayerSaga
 import ch.openbard.app.ui.adaptive.currentWindowSizeClass
@@ -279,7 +279,8 @@ private fun Screens(
             entryProvider {
                 entry<BackStackEntry.Home> {
                     Home(
-                        state = state,
+                        listens = state.stats.listens,
+                        songs = state.songs,
                         onOpenStats = {
                             dispatch(
                                 NavigationReducer.NavigationAction.SelectDestination(
@@ -371,11 +372,12 @@ private fun Screens(
                     }
                 }
                 entry<BackStackEntry.Settings> {
-                    Settings(state = state)
+                    Settings(listens = state.stats.listens)
                 }
                 entry<BackStackEntry.Stats> {
                     Stats(
-                        state = state,
+                        listens = state.stats.listens,
+                        songs = state.songs,
                         dispatch = dispatch,
                         onBack = onPopBackStack,
                     )

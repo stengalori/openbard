@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import ch.openbard.app.library.SearchDocument
 import ch.openbard.app.library.SearchIndex
-import ch.openbard.app.redux.Song
+import ch.openbard.app.model.Song
 import ch.openbard.app.ui.artists.Artist
 import ch.openbard.app.ui.artists.toArtists
 import kotlinx.coroutines.Dispatchers
@@ -14,15 +14,15 @@ import kotlinx.coroutines.withContext
 
 @Immutable
 internal data class LibrarySearchIndex(
-    val songs: SearchIndex<Long>,
+    val songs: SearchIndex<String>,
     val artists: SearchIndex<String>,
 )
 
-internal fun buildSongSearchIndex(songs: Map<Long, Song>): SearchIndex<Long> =
+internal fun buildSongSearchIndex(songs: Map<String, Song>): SearchIndex<String> =
     SearchIndex.of(
-        songs.map { (id, song) ->
+        songs.map { [sourceUrl, song] ->
             SearchDocument(
-                key = id,
+                key = sourceUrl,
                 searchableFields = listOf(song.title, song.artist, song.album),
             )
         },
@@ -43,7 +43,7 @@ internal fun buildArtistSearchIndex(
 
 @Composable
 internal fun rememberLibrarySearchIndex(
-    songs: Map<Long, Song>,
+    songs: Map<String, Song>,
     unknownArtistLabel: String,
 ): LibrarySearchIndex? {
     val cached by
@@ -77,12 +77,12 @@ internal fun rememberLibrarySearchIndex(
 }
 
 private class CachedLibrarySearchIndex(
-    val songs: Map<Long, Song>,
+    val songs: Map<String, Song>,
     val unknownArtistLabel: String,
     val index: LibrarySearchIndex,
 ) {
     fun isBuiltFor(
-        songs: Map<Long, Song>,
+        songs: Map<String, Song>,
         unknownArtistLabel: String,
     ): Boolean = this.songs == songs && this.unknownArtistLabel == unknownArtistLabel
 }

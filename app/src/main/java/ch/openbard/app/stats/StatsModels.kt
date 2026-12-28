@@ -1,7 +1,7 @@
 package ch.openbard.app.stats
 
-import ch.openbard.app.redux.ListenRecord
-import ch.openbard.app.redux.Song
+import ch.openbard.app.model.ListenRecord
+import ch.openbard.app.model.Song
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime

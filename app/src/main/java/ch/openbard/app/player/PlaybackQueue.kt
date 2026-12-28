@@ -26,3 +26,13 @@ internal fun Player.activeQueueOrder(): List<Int> {
     }
     return order
 }
+
+internal fun List<Int>.moveEntry(
+    fromIndex: Int,
+    toIndex: Int,
+): List<Int>? =
+    when {
+        fromIndex == toIndex -> this
+        fromIndex !in indices || toIndex !in indices -> null
+        else -> toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+    }

@@ -21,12 +21,13 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import ch.openbard.app.redux.Song
+import ch.openbard.app.model.Song
 import ch.openbard.app.ui.adaptive.isCompactWidth
 import ch.openbard.app.ui.adaptive.toWindowSizeClass
 import ch.openbard.app.ui.fastscroll.FastScrollBox
 import ch.openbard.app.ui.fastscroll.fastScrollInitial
 import ch.openbard.app.ui.fastscroll.rememberFastScrollState
+import ch.openbard.app.ui.preview.PreviewSongs
 import ch.openbard.app.ui.theme.OpenBardTheme
 
 private val GridPadding = 8.dp
@@ -37,7 +38,7 @@ private val ExpandedGridMinSize = 260.dp
 @Composable
 fun SongList(
     modifier: Modifier = Modifier,
-    songs: Map<Long, Song>,
+    songs: Map<String, Song>,
     onItemClick: (Song) -> Unit = {},
 ) {
     val entries = remember(songs) { songs.entries.toList() }
@@ -100,22 +101,6 @@ fun SongList(
         }
     }
 }
-
-private val PreviewSongs =
-    mapOf(
-        1L to
-            Song(
-                title = "Test Song 1",
-                artist = "Test Artist 1",
-                sourceUrl = "http://example.com",
-            ),
-        2L to
-            Song(
-                title = "Test Song 2",
-                artist = "Test Artist 2",
-                sourceUrl = "http://example.com",
-            ),
-    )
 
 @Composable
 @Preview

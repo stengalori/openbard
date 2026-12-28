@@ -11,11 +11,11 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import ch.openbard.app.R
 import ch.openbard.app.library.SearchIndex
-import ch.openbard.app.redux.Song
 import ch.openbard.app.ui.composables.LibrarySearchLayout
 import ch.openbard.app.ui.composables.SearchNoResults
 import ch.openbard.app.ui.composables.SongList
 import ch.openbard.app.ui.composables.rememberLibrarySearchState
+import ch.openbard.app.ui.preview.PreviewSongs
 import ch.openbard.app.ui.search.buildSongSearchIndex
 import ch.openbard.app.ui.songs.sortedByTitle
 import ch.openbard.app.ui.theme.OpenBardTheme
@@ -23,7 +23,7 @@ import ch.openbard.app.ui.theme.OpenBardTheme
 @Composable
 fun Songs(
     uiState: LibraryUiState,
-    songSearchIndex: SearchIndex<Long>? = null,
+    songSearchIndex: SearchIndex<String>? = null,
     onPlaySong: (String, List<String>) -> Unit = { _, _ -> },
     onRequestPermission: () -> Unit = {},
 ) {
@@ -40,8 +40,8 @@ fun Songs(
                     sortedSongs
                 } else {
                     buildMap {
-                        songSearchIndex.search(query).forEach { songId ->
-                            songs[songId]?.let { song -> put(songId, song) }
+                        songSearchIndex.search(query).forEach { sourceUrl ->
+                            songs[sourceUrl]?.let { song -> put(sourceUrl, song) }
                         }
                     }
                 }
@@ -73,16 +73,6 @@ fun Songs(
         )
     }
 }
-
-private val PreviewSongs =
-    mapOf(
-        1L to
-            Song(
-                title = "Test Song",
-                artist = "Test Artist",
-                sourceUrl = "http://example.com",
-            ),
-    )
 
 @Composable
 @Preview

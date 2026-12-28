@@ -198,14 +198,14 @@ class PlayerSaga(
                     controller.repeatMode = nextMode
                 }
 
+            is PlayerAction.PlayQueueItem ->
+                withController { controller ->
+                    queueEditor.play(controller, action.playlistIndex)
+                }
+
             PlayerAction.Stop -> stop()
             PlayerAction.Release -> release()
-            else -> {
-                val queueCommand = action.toQueueCommand(queueEditor)
-                if (queueCommand != null) {
-                    withController(queueCommand)
-                }
-            }
+            else -> Unit
         }
     }
 

@@ -9,7 +9,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.util.Log
-import ch.openbard.app.redux.Song
+import ch.openbard.app.model.Song
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -65,7 +65,7 @@ class MediaStoreQuery(
             )
         }
 
-    suspend fun query(context: Context): Map<Long, Song>? =
+    suspend fun query(context: Context): Map<String, Song>? =
         withContext(Dispatchers.IO) {
             val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
             runCatching {
@@ -78,7 +78,7 @@ class MediaStoreQuery(
             }.getOrNull()
         }
 
-    suspend fun queryIds(context: Context): Set<Long>? =
+    suspend fun queryUrls(context: Context): Set<String>? =
         withContext(Dispatchers.IO) {
             val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
             runCatching {
@@ -88,17 +88,17 @@ class MediaStoreQuery(
                         arrayOf(MediaStore.Audio.Media._ID),
                         allIdsQueryArgs,
                         null,
-                    )?.use { cursor -> readIds(cursor) }
+                    )?.use { cursor -> readUrls(cursor, collection) }
                     .orEmpty()
             }.onFailure { error ->
-                Log.e(TAG, "Error querying music ids", error)
+                Log.e(TAG, "Error querying music urls", error)
             }.getOrNull()
         }
 
     private fun readSongs(
         cursor: Cursor,
         collection: Uri,
-    ): Map<Long, Song> {
+    ): Map<String, Song> {
         val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
         val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
         val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
@@ -108,32 +108,35 @@ class MediaStoreQuery(
         val yearCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR)
         val trackCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
 
-        val songs = mutableMapOf<Long, Song>()
+        val songs = mutableMapOf<String, Song>()
         while (cursor.moveToNext()) {
             val id = cursor.getLong(idCol)
-            val albumId = cursor.getLong(albumIdCol)
-            songs[id] =
+            val sourceUrl = ContentUris.withAppendedId(collection, id).toString()
+            songs[sourceUrl] =
                 Song(
                     title = cursor.getString(titleCol).orEmpty(),
                     artist = cursor.getString(artistCol).orEmpty(),
                     album = cursor.getString(albumCol),
                     duration = cursor.getLong(durationCol),
-                    sourceUrl = ContentUris.withAppendedId(collection, id).toString(),
+                    sourceUrl = sourceUrl,
                     year = cursor.getInt(yearCol),
                     trackNumber = cursor.getInt(trackCol),
-                    albumId = albumId,
+                    albumId = cursor.getLong(albumIdCol),
                 )
         }
         return songs
     }
 
-    private fun readIds(cursor: Cursor): Set<Long> {
+    private fun readUrls(
+        cursor: Cursor,
+        collection: Uri,
+    ): Set<String> {
         val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
-        val ids = mutableSetOf<Long>()
+        val urls = mutableSetOf<String>()
         while (cursor.moveToNext()) {
-            ids.add(cursor.getLong(idCol))
+            urls.add(ContentUris.withAppendedId(collection, cursor.getLong(idCol)).toString())
         }
-        return ids
+        return urls
     }
 
     companion object {

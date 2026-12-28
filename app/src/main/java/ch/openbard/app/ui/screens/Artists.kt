@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import ch.openbard.app.R
 import ch.openbard.app.library.SearchIndex
-import ch.openbard.app.redux.Song
 import ch.openbard.app.ui.adaptive.isCompactWidth
 import ch.openbard.app.ui.adaptive.toWindowSizeClass
 import ch.openbard.app.ui.artists.Artist
@@ -38,6 +37,7 @@ import ch.openbard.app.ui.composables.rememberLibrarySearchState
 import ch.openbard.app.ui.fastscroll.FastScrollBox
 import ch.openbard.app.ui.fastscroll.fastScrollInitial
 import ch.openbard.app.ui.fastscroll.rememberFastScrollState
+import ch.openbard.app.ui.preview.PreviewSongs
 import ch.openbard.app.ui.search.buildArtistSearchIndex
 import ch.openbard.app.ui.theme.OpenBardTheme
 
@@ -168,26 +168,6 @@ fun ArtistsPlaceholder(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize(),
     )
 }
-
-private val PreviewSongs =
-    mapOf(
-        1L to
-            Song(
-                title = "Test Song 1",
-                artist = "Test Artist 1",
-                sourceUrl = "http://example.com",
-                album = "Test Album 1",
-                albumId = 1L,
-            ),
-        2L to
-            Song(
-                title = "Test Song 2",
-                artist = "Test Artist 2",
-                sourceUrl = "http://example.com",
-                album = "Test Album 2",
-                albumId = 2L,
-            ),
-    )
 
 @Composable
 @Preview

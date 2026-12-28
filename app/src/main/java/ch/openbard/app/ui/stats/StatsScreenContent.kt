@@ -32,24 +32,16 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import ch.openbard.app.R
-import ch.openbard.app.stats.RankedItem
-import ch.openbard.app.stats.RankedSong
+import ch.openbard.app.model.ListenRecord
 import ch.openbard.app.stats.StatsSummary
 import ch.openbard.app.stats.allTimePeriod
+import ch.openbard.app.stats.computeStats
 import ch.openbard.app.stats.yearPeriod
 import ch.openbard.app.ui.composables.EmptyStateShape
 import ch.openbard.app.ui.composables.ExpressiveEmptyState
 import ch.openbard.app.ui.theme.OpenBardTheme
-import java.time.ZoneId
-
-private const val PREVIEW_TOP_SONGS = 20
-private const val PREVIEW_TOP_ARTISTS = 10
-private const val PREVIEW_BASE_PLAYS = 40
-private const val PREVIEW_PLAYS_STEP = 3
-private const val PREVIEW_SONG_BASE_PLAYS = 25
-private const val PREVIEW_TRACK_MS = 180_000L
-private const val PREVIEW_TOTAL_PLAYS = 100
-private const val PREVIEW_TOTAL_MS = 18_000_000L
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
 
 private val ScreenPadding = 16.dp
 private val HeroSpacing = 16.dp
@@ -58,6 +50,8 @@ private val DeleteTopSpacing = 24.dp
 private val MaxContentWidth = 960.dp
 private val YearTitleSpacing = 4.dp
 private val ScreenTopPadding = 8.dp
+private const val MILLIS_PER_MINUTE = 60_000L
+private val UTC: ZoneOffset = ZoneOffset.UTC
 
 @Composable
 fun StatsScreen(
@@ -205,40 +199,43 @@ private fun LazyListScope.statsSections(
     }
 }
 
-@Suppress("MagicNumber")
-internal fun previewSummary(): StatsSummary {
-    val year = 2025
-    val period = yearPeriod(year, ZoneId.of("UTC"))
-    val artists =
-        List(PREVIEW_TOP_ARTISTS) { index ->
-            val plays = PREVIEW_BASE_PLAYS - index * PREVIEW_PLAYS_STEP
-            RankedItem(
-                key = "artist-$index",
-                label = "Artist ${index + 1}",
-                plays = plays,
-                totalMs = plays * PREVIEW_TRACK_MS,
-                share = plays.toFloat() / PREVIEW_TOTAL_PLAYS,
-            )
-        }
+private const val PREVIEW_ARTIST_COUNT = 4
+private const val PREVIEW_SONG_COUNT = 8
+private const val PREVIEW_TRACK_MS = 180_000L
+private const val PREVIEW_YEAR = 2025
+private const val PREVIEW_LISTEN_DAY = 15
+private const val PREVIEW_LISTEN_MINUTE = 30
+
+private fun previewSummary(): StatsSummary {
+    val artists = List(PREVIEW_ARTIST_COUNT) { index -> "Artist ${index + 1}" }
     val songs =
-        List(PREVIEW_TOP_SONGS) { index ->
-            val plays = PREVIEW_SONG_BASE_PLAYS - index
-            RankedSong(
-                sourceUrl = "content://media/external/audio/media/${index + 1}",
-                title = "Song ${index + 1}",
-                artist = "Artist ${index % PREVIEW_TOP_ARTISTS + 1}",
-                plays = plays,
-                totalMs = plays * PREVIEW_TRACK_MS,
-                share = plays.toFloat() / PREVIEW_TOTAL_PLAYS,
-                artwork = null,
-            )
+        List(PREVIEW_SONG_COUNT) { index ->
+            "Song ${index + 1}" to artists[index % PREVIEW_ARTIST_COUNT]
         }
-    return StatsSummary(
-        period = period,
-        totalPlays = PREVIEW_TOTAL_PLAYS,
-        totalMs = PREVIEW_TOTAL_MS,
-        topArtists = artists,
-        topSongs = songs,
+    val firstListen =
+        ZonedDateTime
+            .of(PREVIEW_YEAR, 1, PREVIEW_LISTEN_DAY, 0, 0, 0, 0, UTC)
+            .toInstant()
+            .toEpochMilli()
+    val listens =
+        songs.flatMapIndexed { songIndex, (title, artist) ->
+            List(PREVIEW_SONG_COUNT - songIndex) { playIndex ->
+                ListenRecord(
+                    sourceUrl = "https://example.com/song-${songIndex + 1}",
+                    title = title,
+                    artist = artist,
+                    durationMs = PREVIEW_TRACK_MS,
+                    listenedAt =
+                        firstListen +
+                            (songIndex * PREVIEW_SONG_COUNT + playIndex) *
+                            PREVIEW_LISTEN_MINUTE * MILLIS_PER_MINUTE,
+                )
+            }
+        }
+    return computeStats(
+        listens = listens,
+        period = yearPeriod(PREVIEW_YEAR, UTC),
+        library = emptyMap(),
     )
 }
 

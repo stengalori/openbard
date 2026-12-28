@@ -10,8 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import ch.openbard.app.model.Song
 import ch.openbard.app.player.activeQueueOrder
-import ch.openbard.app.redux.Song
 
 @Immutable
 internal data class QueueEntry(
@@ -20,7 +20,6 @@ internal data class QueueEntry(
     val mediaId: String,
     val title: String,
     val artist: String,
-    val sourceUrl: String,
     val song: Song?,
 )
 
@@ -46,7 +45,7 @@ internal data class QueueSnapshot(
 @Composable
 internal fun rememberQueueSnapshot(
     player: Player?,
-    songs: Map<Long, Song>,
+    songs: Map<String, Song>,
 ): QueueSnapshot {
     val revision = remember(player) { mutableIntStateOf(0) }
 
@@ -90,17 +89,16 @@ internal fun rememberQueueSnapshot(
     return snapshot
 }
 
-private fun Player?.toQueueSnapshot(songs: Map<Long, Song>): QueueSnapshot {
+private fun Player?.toQueueSnapshot(songs: Map<String, Song>): QueueSnapshot {
     if (this == null) return QueueSnapshot.Empty
 
     val order = activeQueueOrder()
     val mediaItems = List(mediaItemCount) { getMediaItemAt(it) }
     val entryIds = buildEntryIds(mediaItems)
-    val songsByUrl = songs.values.associateBy { it.sourceUrl }
     val entries =
         order.mapNotNull { index ->
             val mediaItem = mediaItems.getOrNull(index) ?: return@mapNotNull null
-            mediaItem.toQueueEntry(index, entryIds[index], songsByUrl)
+            mediaItem.toQueueEntry(index, entryIds[index], songs)
         }
     return QueueSnapshot(
         entries = entries,
@@ -121,7 +119,7 @@ private fun buildEntryIds(mediaItems: List<MediaItem>): List<String> {
 private fun MediaItem.toQueueEntry(
     playlistIndex: Int,
     id: String,
-    songsByUrl: Map<String, Song>,
+    songs: Map<String, Song>,
 ): QueueEntry =
     QueueEntry(
         id = id,
@@ -129,6 +127,5 @@ private fun MediaItem.toQueueEntry(
         mediaId = mediaId,
         title = mediaMetadata.title?.toString().orEmpty(),
         artist = mediaMetadata.artist?.toString().orEmpty(),
-        sourceUrl = mediaId,
-        song = songsByUrl[mediaId],
+        song = songs[mediaId],
     )

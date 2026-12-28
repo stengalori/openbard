@@ -1,7 +1,7 @@
 package ch.openbard.app.player
 
 import androidx.media3.session.MediaController
-import ch.openbard.app.redux.Song
+import ch.openbard.app.model.Song
 
 internal class QueueSession(
     private val queueEditor: QueueEditor,
@@ -11,7 +11,7 @@ internal class QueueSession(
     fun preparePlaySongs(
         songUrls: List<String>,
         startSongUrl: String,
-        songs: Map<Long, Song>,
+        songs: Map<String, Song>,
     ): PreparedQueue? =
         queueLoader.preparePlaySongs(
             songUrls = songUrls,
@@ -21,7 +21,7 @@ internal class QueueSession(
 
     fun preparePlayAll(
         songUrls: List<String>,
-        songs: Map<Long, Song>,
+        songs: Map<String, Song>,
     ): PreparedQueue? =
         queueLoader.preparePlayAll(
             songUrls = songUrls,

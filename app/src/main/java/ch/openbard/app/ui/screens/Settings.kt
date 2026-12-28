@@ -19,10 +19,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,7 +32,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import ch.openbard.app.R
-import ch.openbard.app.redux.AppState
+import ch.openbard.app.model.ListenRecord
 import ch.openbard.app.stats.encodeStatsBackup
 import ch.openbard.app.ui.theme.OpenBardTheme
 import kotlinx.coroutines.Dispatchers
@@ -48,29 +47,28 @@ private val MaxContentWidth = 720.dp
 
 @Composable
 fun Settings(
-    state: AppState,
+    listens: List<ListenRecord>,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    var pendingBackup by remember { mutableStateOf<String?>(null) }
     val backupSuccess = stringResource(R.string.stats_backup_success)
     val backupFailed = stringResource(R.string.stats_backup_failed)
+    val latestListens by rememberUpdatedState(listens)
     val launcher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.CreateDocument(JSON_MIME_TYPE),
         ) { uri ->
-            val payload = pendingBackup ?: return@rememberLauncherForActivityResult
-            pendingBackup = null
             if (uri == null) return@rememberLauncherForActivityResult
             scope.launch {
                 val written =
                     withContext(Dispatchers.IO) {
                         runCatching {
+                            val payload = encodeStatsBackup(latestListens).toByteArray()
                             context.contentResolver
                                 .openOutputStream(uri)
-                                ?.use { it.write(payload.toByteArray()) }
+                                ?.use { it.write(payload) }
                         }.isSuccess
                     }
                 snackbarHostState.showSnackbar(if (written) backupSuccess else backupFailed)
@@ -78,10 +76,7 @@ fun Settings(
         }
 
     SettingsContent(
-        onBackup = {
-            pendingBackup = encodeStatsBackup(state.stats.listens)
-            launcher.launch(STATS_BACKUP_FILE_NAME)
-        },
+        onBackup = { launcher.launch(STATS_BACKUP_FILE_NAME) },
         snackbarHostState = snackbarHostState,
         modifier = modifier,
     )

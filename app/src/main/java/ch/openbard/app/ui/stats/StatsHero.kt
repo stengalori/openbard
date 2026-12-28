@@ -24,7 +24,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import ch.openbard.app.R
 import ch.openbard.app.extensions.toHoursMinutes
-import ch.openbard.app.redux.Song
+import ch.openbard.app.model.Song
 import ch.openbard.app.stats.StatsSummary
 import ch.openbard.app.stats.allTimePeriod
 import ch.openbard.app.ui.composables.AlbumArt

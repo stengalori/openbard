@@ -79,4 +79,6 @@ dependencies {
     implementation(libs.sh.calvin.reorderable)
 
     implementation(libs.smoca.redux)
+
+    testImplementation(libs.junit)
 }

@@ -30,13 +30,11 @@ import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import ch.openbard.app.R
 import ch.openbard.app.extensions.toHoursMinutes
-import ch.openbard.app.redux.AppState
+import ch.openbard.app.model.ListenRecord
+import ch.openbard.app.model.Song
 import ch.openbard.app.stats.StatsSummary
-import ch.openbard.app.stats.computeStats
-import ch.openbard.app.stats.yearPeriod
+import ch.openbard.app.ui.LocalStatsRepository
 import ch.openbard.app.ui.theme.OpenBardTheme
-import java.time.LocalDate
-import java.time.ZoneId
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
 
@@ -50,13 +48,16 @@ private val MaxContentWidth = 960.dp
 
 @Composable
 fun Home(
-    state: AppState,
+    listens: List<ListenRecord>,
+    songs: Map<String, Song>,
     onOpenStats: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val zone = remember { ZoneId.systemDefault() }
+    val statsRepository = LocalStatsRepository.current
     val summary =
-        remember(state.stats, state.songs, zone) { state.toCurrentYearSummary(zone) }
+        remember(listens, songs, statsRepository) {
+            statsRepository.currentYearSummary(listens, songs)
+        }
     HomeContent(
         summary = summary,
         onOpenStats = onOpenStats,
@@ -145,17 +146,6 @@ private fun StatsCard(
             )
         }
     }
-}
-
-private fun AppState.toCurrentYearSummary(zone: ZoneId): StatsSummary? {
-    val year = LocalDate.now(zone).year
-    val summary =
-        computeStats(
-            listens = stats.listens,
-            period = yearPeriod(year, zone),
-            library = songs,
-        )
-    return summary.takeIf { it.totalPlays > 0 }
 }
 
 @Composable

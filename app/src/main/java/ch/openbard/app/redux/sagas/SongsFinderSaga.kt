@@ -40,12 +40,12 @@ class SongsFinderSaga(
             SongsFinderAction.Query -> {
                 val mediaStoreQuery = MediaStoreQuery(newState.lastScannedAt)
                 val newSongs = mediaStoreQuery.query(context)
-                val validIds = mediaStoreQuery.queryIds(context)
-                if (newSongs == null || validIds == null) return
+                val validUrls = mediaStoreQuery.queryUrls(context)
+                if (newSongs == null || validUrls == null) return
                 dispatch(
                     SongsReducer.SongsAction.UpdateSongs(
                         songs = newSongs,
-                        validIds = validIds,
+                        validUrls = validUrls,
                     ),
                 )
                 dispatch(

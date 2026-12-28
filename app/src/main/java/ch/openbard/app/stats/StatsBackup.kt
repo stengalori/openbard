@@ -1,6 +1,6 @@
 package ch.openbard.app.stats
 
-import ch.openbard.app.redux.ListenRecord
+import ch.openbard.app.model.ListenRecord
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 

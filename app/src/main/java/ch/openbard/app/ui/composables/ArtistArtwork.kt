@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewDynamicColors
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import ch.openbard.app.redux.Song
+import ch.openbard.app.model.Song
 import ch.openbard.app.ui.artists.Artist
 import ch.openbard.app.ui.artists.ArtistAlbum
 import ch.openbard.app.ui.artists.ArtistSong
@@ -44,7 +44,6 @@ private val PreviewArtist =
                     songs =
                         listOf(
                             ArtistSong(
-                                id = 1L,
                                 song =
                                     Song(
                                         title = "Test Song",

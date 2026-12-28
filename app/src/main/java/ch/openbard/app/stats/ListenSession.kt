@@ -1,7 +1,9 @@
 package ch.openbard.app.stats
 
+import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 
 internal class ListenSession {
     private var currentItem: MediaItem? = null
@@ -11,6 +13,7 @@ internal class ListenSession {
         currentItem = mediaItem
     }
 
+    @OptIn(UnstableApi::class)
     fun onPositionDiscontinuity(
         oldPosition: Player.PositionInfo,
         newPosition: Player.PositionInfo,

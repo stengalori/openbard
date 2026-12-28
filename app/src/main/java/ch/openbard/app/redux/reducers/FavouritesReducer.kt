@@ -1,5 +1,6 @@
 package ch.openbard.app.redux.reducers
 
+import ch.openbard.app.persistence.PersistTrigger
 import ch.openbard.app.redux.AppState
 import ch.smoca.redux.Action
 import ch.smoca.redux.Reducer
@@ -8,11 +9,13 @@ class FavouritesReducer : Reducer<AppState> {
     sealed class FavouritesAction : Action {
         data class AddToFavourites(
             val songUrl: String,
-        ) : FavouritesAction()
+        ) : FavouritesAction(),
+            PersistTrigger
 
         data class RemoveFromFavourites(
             val songUrl: String,
-        ) : FavouritesAction()
+        ) : FavouritesAction(),
+            PersistTrigger
     }
 
     override fun reduce(
