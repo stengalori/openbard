@@ -58,7 +58,12 @@
     <string name="permission_required_title">Allow access to your music</string>
     <string name="permission_required_supporting">OpenBard needs access to the audio library on this device to find and play your songs.</string>
     <string name="allow_access">Allow access</string>
+    <string name="open_settings">Open settings</string>
+    <string name="permission_required_settings_supporting">Allow access to your music in the app settings to find and play your songs.</string>
     <string name="settings_title">Settings</string>
+    <string name="settings_music_access_title">Access to your music</string>
+    <string name="settings_music_access_granted">Allowed</string>
+    <string name="settings_music_access_denied">Not allowed</string>
     <string name="settings_supporting">Playback, library and appearance options will show up here.</string>
     <string name="queue_drag_to_reorder">Drag to reorder the queue item</string>
     <string name="scroll_indicator">Scroll position</string>

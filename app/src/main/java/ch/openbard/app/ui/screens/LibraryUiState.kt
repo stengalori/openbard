@@ -6,7 +6,9 @@ import ch.openbard.app.redux.AppState
 sealed interface LibraryUiState {
     data object Loading : LibraryUiState
 
-    data object PermissionRequired : LibraryUiState
+    data class PermissionRequired(
+        val canRequestPermission: Boolean,
+    ) : LibraryUiState
 
     data object Empty : LibraryUiState
 
@@ -18,7 +20,10 @@ sealed interface LibraryUiState {
 internal fun AppState.toLibraryUiState(): LibraryUiState =
     when {
         songs.isNotEmpty() -> LibraryUiState.Ready(songs)
-        !permissions.canReadMediaAudio -> LibraryUiState.PermissionRequired
+        !permissions.canReadMediaAudio ->
+            LibraryUiState.PermissionRequired(
+                canRequestPermission = permissions.canRequestReadMediaAudio,
+            )
         lastScannedAt == 0L -> LibraryUiState.Loading
         else -> LibraryUiState.Empty
     }

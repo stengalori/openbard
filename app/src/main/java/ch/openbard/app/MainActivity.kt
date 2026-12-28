@@ -1,8 +1,11 @@
 package ch.openbard.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -55,7 +58,12 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(state.permissions.canReadMediaAudio) {
                 if (state.permissions.canReadMediaAudio) {
                     store.dispatch(SongsFinderSaga.SongsFinderAction.Query)
-                } else {
+                }
+            }
+
+            LaunchedEffect(state.permissions.canRequestReadMediaAudio) {
+                val permissions = state.permissions
+                if (permissions.canRequestReadMediaAudio && !permissions.canReadMediaAudio) {
                     requestAudioPermission()
                 }
             }
@@ -73,6 +81,7 @@ class MainActivity : ComponentActivity() {
                             state = state,
                             dispatch = store::dispatch,
                             onRequestPermission = ::requestAudioPermission,
+                            onOpenSettings = ::openAppSettings,
                         )
                     }
                 }
@@ -91,6 +100,25 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestAudioPermission() {
-        permissionLauncher.launch(Manifest.permission.READ_MEDIA_AUDIO)
+        if (canReadAudio) return
+        val permissions = store.getState().permissions
+        val canAsk =
+            permissions.canRequestReadMediaAudio ||
+                shouldShowRequestPermissionRationale(Manifest.permission.READ_MEDIA_AUDIO)
+        if (canAsk) {
+            store.dispatch(PermissionsReducer.PermissionsAction.MarkReadMediaAudioRequested)
+            permissionLauncher.launch(Manifest.permission.READ_MEDIA_AUDIO)
+        } else {
+            openAppSettings()
+        }
+    }
+
+    private fun openAppSettings() {
+        startActivity(
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", packageName, null),
+            ),
+        )
     }
 }

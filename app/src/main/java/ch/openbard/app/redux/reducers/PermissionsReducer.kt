@@ -9,6 +9,8 @@ class PermissionsReducer : Reducer<AppState> {
         data class UpdateReadMediaAudio(
             val isGranted: Boolean,
         ) : PermissionsAction()
+
+        data object MarkReadMediaAudioRequested : PermissionsAction()
     }
 
     override fun reduce(
@@ -20,8 +22,26 @@ class PermissionsReducer : Reducer<AppState> {
         return when (action) {
             is PermissionsAction.UpdateReadMediaAudio ->
                 state.copy(
-                    permissions = state.permissions.copy(canReadMediaAudio = action.isGranted),
+                    permissions =
+                        state.permissions.copy(
+                            canReadMediaAudio = action.isGranted,
+                            hasRequestedReadMediaAudio =
+                                if (action.isGranted) {
+                                    false
+                                } else {
+                                    state.permissions.hasRequestedReadMediaAudio
+                                },
+                        ),
                 )
+
+            PermissionsAction.MarkReadMediaAudioRequested ->
+                if (state.permissions.hasRequestedReadMediaAudio) {
+                    state
+                } else {
+                    state.copy(
+                        permissions = state.permissions.copy(hasRequestedReadMediaAudio = true),
+                    )
+                }
         }
     }
 }

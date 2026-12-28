@@ -53,10 +53,12 @@ fun Artists(
     artistSearchIndex: SearchIndex<String>? = null,
     onArtistClick: (String) -> Unit = {},
     onRequestPermission: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
     LibraryContent(
         uiState = uiState,
         onRequestPermission = onRequestPermission,
+        onOpenSettings = onOpenSettings,
     ) { _ ->
         val searchState = rememberLibrarySearchState()
         val query = searchState.query

@@ -47,6 +47,7 @@ fun LibraryContent(
     uiState: LibraryUiState,
     onRequestPermission: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSettings: () -> Unit = {},
     ready: @Composable (Map<String, Song>) -> Unit,
 ) {
     val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
@@ -75,16 +76,38 @@ fun LibraryContent(
         ) { state ->
             when (state) {
                 LibraryUiState.Loading -> LibraryLoading(Modifier.fillMaxSize())
-                LibraryUiState.PermissionRequired ->
+                is LibraryUiState.PermissionRequired ->
                     ExpressiveEmptyState(
                         title = stringResource(R.string.permission_required_title),
-                        supporting = stringResource(R.string.permission_required_supporting),
+                        supporting =
+                            stringResource(
+                                if (state.canRequestPermission) {
+                                    R.string.permission_required_supporting
+                                } else {
+                                    R.string.permission_required_settings_supporting
+                                },
+                            ),
                         iconRes = R.drawable.ic_queue_music,
                         shape = EmptyStateShape.Sunny,
                         modifier = Modifier.fillMaxSize(),
                         action = {
-                            Button(onClick = onRequestPermission) {
-                                Text(stringResource(R.string.allow_access))
+                            Button(
+                                onClick =
+                                    if (state.canRequestPermission) {
+                                        onRequestPermission
+                                    } else {
+                                        onOpenSettings
+                                    },
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (state.canRequestPermission) {
+                                            R.string.allow_access
+                                        } else {
+                                            R.string.open_settings
+                                        },
+                                    ),
+                                )
                             }
                         },
                     )

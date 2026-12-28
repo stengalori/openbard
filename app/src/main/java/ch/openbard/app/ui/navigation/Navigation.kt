@@ -88,6 +88,7 @@ fun AppNavigation(
     state: AppState,
     dispatch: (Action) -> Unit,
     onRequestPermission: () -> Unit,
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val song = rememberCurrentSong(state)
@@ -174,6 +175,7 @@ fun AppNavigation(
                         dispatch(NavigationReducer.NavigationAction.PopBackStack)
                     },
                     onRequestPermission = onRequestPermission,
+                    onOpenSettings = onOpenSettings,
                 )
 
                 AnimatedVisibility(
@@ -240,6 +242,7 @@ private fun Screens(
     sceneStrategy: SceneStrategy<BackStackEntry>,
     onPopBackStack: () -> Unit,
     onRequestPermission: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val offsetSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val scaleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
@@ -317,6 +320,7 @@ private fun Screens(
                             )
                         },
                         onRequestPermission = onRequestPermission,
+                        onOpenSettings = onOpenSettings,
                     )
                 }
                 entry<BackStackEntry.Artists>(
@@ -334,6 +338,7 @@ private fun Screens(
                             dispatch(NavigationReducer.NavigationAction.OpenArtist(artist))
                         },
                         onRequestPermission = onRequestPermission,
+                        onOpenSettings = onOpenSettings,
                     )
                 }
                 entry<BackStackEntry.ArtistDetail>(
@@ -372,7 +377,13 @@ private fun Screens(
                     }
                 }
                 entry<BackStackEntry.Settings> {
-                    Settings(listens = state.stats.listens)
+                    Settings(
+                        listens = state.stats.listens,
+                        hasMusicAccess = state.permissions.canReadMediaAudio,
+                        canRequestMusicAccess = state.permissions.canRequestReadMediaAudio,
+                        onRequestPermission = onRequestPermission,
+                        onOpenSettings = onOpenSettings,
+                    )
                 }
                 entry<BackStackEntry.Stats> {
                     Stats(

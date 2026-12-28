@@ -20,7 +20,7 @@ internal data class LibrarySearchIndex(
 
 internal fun buildSongSearchIndex(songs: Map<String, Song>): SearchIndex<String> =
     SearchIndex.of(
-        songs.map { [sourceUrl, song] ->
+        songs.map { (sourceUrl, song) ->
             SearchDocument(
                 key = sourceUrl,
                 searchableFields = listOf(song.title, song.artist, song.album),

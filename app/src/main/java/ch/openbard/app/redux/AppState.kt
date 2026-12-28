@@ -35,4 +35,9 @@ data class AppNavigation(
 @Serializable
 data class Permissions(
     val canReadMediaAudio: Boolean = false,
-)
+    @Transient
+    val hasRequestedReadMediaAudio: Boolean = false,
+) {
+    val canRequestReadMediaAudio: Boolean
+        get() = !hasRequestedReadMediaAudio
+}

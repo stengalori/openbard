@@ -26,10 +26,12 @@ fun Songs(
     songSearchIndex: SearchIndex<String>? = null,
     onPlaySong: (String, List<String>) -> Unit = { _, _ -> },
     onRequestPermission: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
     LibraryContent(
         uiState = uiState,
         onRequestPermission = onRequestPermission,
+        onOpenSettings = onOpenSettings,
     ) { songs ->
         val sortedSongs = remember(songs) { songs.sortedByTitle() }
         val searchState = rememberLibrarySearchState()
@@ -112,6 +114,6 @@ private fun LoadingPreview() {
 @PreviewDynamicColors
 private fun PermissionPreview() {
     OpenBardTheme {
-        Songs(uiState = LibraryUiState.PermissionRequired)
+        Songs(uiState = LibraryUiState.PermissionRequired(canRequestPermission = true))
     }
 }

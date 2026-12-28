@@ -44,10 +44,21 @@ private const val STATS_BACKUP_FILE_NAME = "openbard-statistics-backup.json"
 
 private val ScreenPadding = 16.dp
 private val MaxContentWidth = 720.dp
+private val ActionSpacing = 8.dp
+
+private enum class MusicAccessState {
+    Granted,
+    Requestable,
+    Denied,
+}
 
 @Composable
 fun Settings(
     listens: List<ListenRecord>,
+    hasMusicAccess: Boolean,
+    canRequestMusicAccess: Boolean,
+    onRequestPermission: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -75,7 +86,17 @@ fun Settings(
             }
         }
 
+    val musicAccess =
+        when {
+            hasMusicAccess -> MusicAccessState.Granted
+            canRequestMusicAccess -> MusicAccessState.Requestable
+            else -> MusicAccessState.Denied
+        }
+
     SettingsContent(
+        musicAccess = musicAccess,
+        onRequestPermission = onRequestPermission,
+        onOpenSettings = onOpenSettings,
         onBackup = { launcher.launch(STATS_BACKUP_FILE_NAME) },
         snackbarHostState = snackbarHostState,
         modifier = modifier,
@@ -84,6 +105,9 @@ fun Settings(
 
 @Composable
 private fun SettingsContent(
+    musicAccess: MusicAccessState,
+    onRequestPermission: () -> Unit,
+    onOpenSettings: () -> Unit,
     onBackup: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
@@ -105,6 +129,11 @@ private fun SettingsContent(
                     .widthIn(max = MaxContentWidth)
                     .fillMaxWidth()
                     .padding(ScreenPadding),
+        )
+        MusicAccessRow(
+            state = musicAccess,
+            onRequestPermission = onRequestPermission,
+            onOpenSettings = onOpenSettings,
         )
         ListItem(
             modifier =
@@ -130,6 +159,68 @@ private fun SettingsContent(
 }
 
 @Composable
+private fun MusicAccessRow(
+    state: MusicAccessState,
+    onRequestPermission: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val supporting =
+        stringResource(
+            when (state) {
+                MusicAccessState.Granted ->
+                    R.string.settings_music_access_granted
+                MusicAccessState.Requestable,
+                MusicAccessState.Denied,
+                -> R.string.settings_music_access_denied
+            },
+        )
+    val actionLabel: String? =
+        when (state) {
+            MusicAccessState.Granted -> null
+            MusicAccessState.Requestable -> stringResource(R.string.allow_access)
+            MusicAccessState.Denied -> stringResource(R.string.open_settings)
+        }
+    val click =
+        when (state) {
+            MusicAccessState.Granted -> null
+            MusicAccessState.Requestable -> onRequestPermission
+            MusicAccessState.Denied -> onOpenSettings
+        }
+
+    ListItem(
+        modifier =
+            Modifier
+                .widthIn(max = MaxContentWidth)
+                .fillMaxWidth()
+                .padding(horizontal = ScreenPadding),
+        shapes =
+            ListItemDefaults.shapes(
+                shape = MaterialTheme.shapes.large,
+                pressedShape = MaterialTheme.shapes.medium,
+            ),
+        colors =
+            ListItemDefaults.colors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
+        supportingContent = { Text(supporting) },
+        onClick = click ?: {},
+    ) {
+        Text(
+            text = stringResource(R.string.settings_music_access_title),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        if (actionLabel != null) {
+            Text(
+                text = actionLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = ActionSpacing),
+            )
+        }
+    }
+}
+
+@Composable
 @Preview(showBackground = true, showSystemUi = true)
 @PreviewScreenSizes
 @PreviewLightDark
@@ -137,6 +228,41 @@ private fun SettingsContent(
 private fun Preview() {
     OpenBardTheme {
         SettingsContent(
+            musicAccess = MusicAccessState.Granted,
+            onRequestPermission = {},
+            onOpenSettings = {},
+            onBackup = {},
+            snackbarHostState = remember { SnackbarHostState() },
+        )
+    }
+}
+
+@Composable
+@Preview(name = "Requestable")
+@PreviewLightDark
+@PreviewDynamicColors
+private fun RequestablePreview() {
+    OpenBardTheme {
+        SettingsContent(
+            musicAccess = MusicAccessState.Requestable,
+            onRequestPermission = {},
+            onOpenSettings = {},
+            onBackup = {},
+            snackbarHostState = remember { SnackbarHostState() },
+        )
+    }
+}
+
+@Composable
+@Preview(name = "Denied")
+@PreviewLightDark
+@PreviewDynamicColors
+private fun DeniedPreview() {
+    OpenBardTheme {
+        SettingsContent(
+            musicAccess = MusicAccessState.Denied,
+            onRequestPermission = {},
+            onOpenSettings = {},
             onBackup = {},
             snackbarHostState = remember { SnackbarHostState() },
         )
